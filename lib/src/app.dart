@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:vitaloria/src/core/depedency_injection/dependency_injection.dart';
 import 'package:vitaloria/src/core/router/router.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
@@ -20,28 +21,33 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final _appRouter = sl<AppRouter>();
 
-    return ListenableBuilder(
-      listenable: settingsController,
-      builder: (BuildContext context, Widget? child) {
-        return MaterialApp.router(
-          localizationsDelegates:  const [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          supportedLocales: const [
-            Locale('en'),
-            Locale('es'),
-          ],
-          title: "Vitaloria",
-          theme: lightTheme,
-          darkTheme: ThemeData.dark(),
-          themeMode: settingsController.themeMode,
-          routerConfig: _appRouter.config(),
-          debugShowCheckedModeBanner: false,
-        );
-      },
+    return ScreenUtilInit(
+      minTextAdapt: true,
+      splitScreenMode: true,
+      designSize: Size(390, 844),
+      child: ListenableBuilder(
+        listenable: settingsController,
+        builder: (BuildContext context, Widget? child) {
+          return MaterialApp.router(
+            localizationsDelegates:  const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: const [
+              Locale('en'),
+              Locale('es'),
+            ],
+            title: "Vitaloria",
+            theme: lightTheme,
+            darkTheme: ThemeData.dark(),
+            themeMode: settingsController.themeMode,
+            routerConfig: _appRouter.config(),
+            debugShowCheckedModeBanner: false,
+          );
+        },
+      ),
     );
   }
 }

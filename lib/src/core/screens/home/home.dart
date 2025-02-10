@@ -7,10 +7,10 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Scaffold(
-        body: Text('hola'),
-      )
-      );
+    return Scaffold(
+      
+      body: SafeArea(child: Text('hola')
+      ),
+    );
   }
 }

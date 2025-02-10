@@ -15,11 +15,11 @@ class AppRouter extends RootStackRouter {
           page: SampleItemListViewRoute.page,
           children: []
           ),
-            AutoRoute(
-              page: SettingsViewRoute.page
-            ),
-            AutoRoute(
-              page: HomeRoute.page
-            ),
+          AutoRoute(
+            page: SettingsViewRoute.page
+          ),
+          AutoRoute(
+            page: HomeRoute.page
+          ),
       ];
 }
