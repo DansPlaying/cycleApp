@@ -1,32 +1,25 @@
-import 'package:auto_route/auto_route.dart';
+import 'package:auto_route/annotations.dart';
 import 'package:flutter/material.dart';
+import 'package:vitaloria/src/core/depedency_injection/dependency_injection.dart';
 
 import 'settings_controller.dart';
 
 @RoutePage()
-class SettingsView extends StatelessWidget {
-  const SettingsView({super.key, required this.controller});
-
-  static const routeName = '/settings';
-
-  final SettingsController controller;
+class SettingsViewScreen extends StatelessWidget {
+  const SettingsViewScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final controller = sl<SettingsController>();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings'),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
-        // Glue the SettingsController to the theme selection DropdownButton.
-        //
-        // When a user selects a theme from the dropdown list, the
-        // SettingsController is updated, which rebuilds the MaterialApp.
         child: DropdownButton<ThemeMode>(
-          // Read the selected themeMode from the controller
           value: controller.themeMode,
-          // Call the updateThemeMode method any time the user selects a theme.
           onChanged: controller.updateThemeMode,
           items: const [
             DropdownMenuItem(

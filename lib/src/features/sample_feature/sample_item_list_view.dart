@@ -1,34 +1,32 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
+import 'package:vitaloria/src/core/router/router.gr.dart';
 
-import '../settings/settings_view.dart';
 import 'sample_item.dart';
-import 'sample_item_details_view.dart';
 
 @RoutePage()
-class SampleItemListView extends StatelessWidget {
-  const SampleItemListView({
+class SampleItemListViewScreen extends StatelessWidget {
+  const SampleItemListViewScreen({
     super.key,
     this.items = const [],
   });
-
-  static const routeName = '/';
 
   final List<SampleItem> items;
 
   @override
   Widget build(BuildContext context) {
+    AutoRouter.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sample Items'),
+        title: const Text('Sample Items TEST'),
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),
-            onPressed: () {
+            onPressed: () async {
               // Navigate to the settings page. If the user leaves and returns
               // to the app after it has been killed while running in the
               // background, the navigation stack is restored.
-              Navigator.restorablePushNamed(context, SettingsView.routeName);
+              await context.router.push(HomeRoute());
             },
           ),
         ],
@@ -44,7 +42,6 @@ class SampleItemListView extends StatelessWidget {
         // Providing a restorationId allows the ListView to restore the
         // scroll position when a user leaves and returns to the app after it
         // has been killed while running in the background.
-        restorationId: 'sampleItemListView',
         itemCount: items.length,
         itemBuilder: (BuildContext context, int index) {
           final item = items[index];
@@ -55,14 +52,11 @@ class SampleItemListView extends StatelessWidget {
                 // Display the Flutter Logo image asset.
                 foregroundImage: AssetImage('assets/images/flutter_logo.png'),
               ),
-              onTap: () {
+              onTap: () async {
                 // Navigate to the details page. If the user leaves and returns to
                 // the app after it has been killed while running in the
                 // background, the navigation stack is restored.
-                Navigator.restorablePushNamed(
-                  context,
-                  SampleItemDetailsView.routeName,
-                );
+                await context.router.push(SettingsViewRoute());
               });
         },
       ),
