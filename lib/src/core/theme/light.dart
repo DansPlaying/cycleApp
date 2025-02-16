@@ -29,6 +29,14 @@ final lightTheme = ThemeData(
     surface: kWhiteColor,
     onSurface: kPink,
   ),
+  appBarTheme: AppBarTheme(
+    // backgroundColor: kWhiteColor,
+    elevation: 8,
+    
+    color: kWhiteColor,
+    surfaceTintColor: kWhiteColor,
+    shadowColor: const Color.fromARGB(86, 158, 158, 158)
+  ),
   dialogBackgroundColor: kLightPink,
   fontFamily: 'Poppins',
   textTheme: TextTheme(
