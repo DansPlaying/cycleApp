@@ -50,6 +50,7 @@ class HomeScreen extends StatelessWidget {
                     child: Text(
                       '¿Cómo te sientes hoy?',
                       style: theme.textTheme.bodyMedium,
+                      textAlign: TextAlign.center,
                     ),
                   ),
                   SizedBox(
@@ -88,6 +89,7 @@ class HomeScreen extends StatelessWidget {
                       ],
                     ),
                   ),
+                  SizedBox(height: 100,)
                 ],
               ),
             ),
