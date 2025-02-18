@@ -84,7 +84,10 @@ final lightTheme = ThemeData(
       fontWeight: FontWeight.w300,
     ),
     bodyMedium: TextStyle(
-        fontSize: 16, fontWeight: FontWeight.w500, color: kWhiteColor),
+      fontSize: 16.sp,
+      fontWeight: FontWeight.w500,
+      color: kWhiteColor,
+    ),
     labelLarge: TextStyle(
       fontSize: 13.sp,
       color: kCustomPurple,
