@@ -1,24 +1,88 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:vitaloria/src/core/theme/light.dart';
-
-final List<double> angles = [0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 2.6, 2.8, 3.0, 3.2, 3.4, 3.6, 3.8, 4.0, 4.2, 4.4, 4.6, 4.8, 5.0, 5.2, 5.4];
+import 'package:vitaloria/src/core/utils/get_current_week.dart';
 
 class GraphicPeriod extends StatelessWidget {
   const GraphicPeriod({super.key});
 
   @override
   Widget build(BuildContext context) {
+    print(MediaQuery.of(context).size.width);
+    List<String> data = getCurrentAndNextPeriod();
+    double sizeSquare = 280;
+    double radius = 315 / 2;
+    double effectiveRadius = radius - (40 / 2);
+    double angle = 120;
+    double theta = angle * (pi / 180);
+
+    final theme = Theme.of(context);
     return Column(
       children: [
-        SizedBox(
-          width: 260.w,
-          height: 260.w,
-          child: CustomPaint(
-            painter: CycleProgressPainter(),
-          ),
+        Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 315,
+              height: 315,
+              color: kBurgundy,
+            ),
+            Container(
+              color: kCustomGrey,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox(
+                    width: sizeSquare,
+                    height: sizeSquare,
+                    child: CustomPaint(
+                      painter: CycleProgressPainter(),
+                    ),
+                  ),
+                  Column(
+                    children: [
+                      Text(
+                        'Hoy',
+                        style: theme.textTheme.labelMedium!.copyWith(
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                      Text(
+                        data[0],
+                        style: theme.textTheme.titleLarge,
+                      ),
+                      SizedBox(
+                        height: 5,
+                      ),
+                      Text(
+                        'Próximo periodo: \n${data[1]}',
+                        style: theme.textTheme.labelMedium!.copyWith(
+                          color: kBurgundy,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                  Positioned(
+                    top: 0,
+                    left: 62,
+                    child: SvgPicture.asset('assets/images/svg/gota.svg',
+                        height: 35),
+                  ),
+                ],
+              ),
+            ),
+            Positioned(
+              left: radius + effectiveRadius * cos(theta) - (30 / 2),
+              top: radius + effectiveRadius * sin(theta) - (30 / 2),
+              child: SvgPicture.asset(
+                'assets/images/svg/fertilidad.svg',
+                height: 35,
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -43,20 +107,20 @@ class CycleProgressPainter extends CustomPainter {
         "sweep": 5.4,
       },
       {
-        "color": Colors.red,
-        "start": 0.0,
-        "sweep": 5 * 0.15,
+        "color": kCustomRed,
+        "start": -pi / 2,
+        "sweep": 10 * 0.15,
       },
-      // {
-      //   "color": Colors.red.shade800,
-      //   "start": -pi / 2,
-      //   "sweep": pi / 6,
-      // },
-      // {
-      //   "color": Colors.blue,
-      //   "start": 2 * pi / 3,
-      //   "sweep": pi / 6,
-      // },
+      {
+        "color": kBurgundy,
+        "start": -pi / 2,
+        "sweep": 7 * 0.15,
+      },
+      {
+        "color": kBlue,
+        "start": 1.3,
+        "sweep": 7 * 0.15,
+      },
     ];
 
     for (var segment in segments) {
@@ -78,12 +142,13 @@ class CycleProgressPainter extends CustomPainter {
       center,
       radius * 0.75,
       31,
-    ); // 28 días del ciclo
+    );
   }
 
   void _drawDots(Canvas canvas, Offset center, double radius, int totalDots) {
-    final dotPaint = Paint()..color = Colors.brown.shade400;
     for (int i = 0; i < totalDots; i++) {
+      final dotPaint = Paint()
+        ..color = i < DateTime.now().day ? kBurgundy : kPointGraphColor;
       double angle = (1.82 * pi * i / totalDots) - (pi / 2);
       Offset dotOffset =
           center + Offset(radius * cos(angle), radius * sin(angle));

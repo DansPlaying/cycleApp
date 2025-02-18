@@ -29,15 +29,14 @@ class MyApp extends StatelessWidget {
         listenable: settingsController,
         builder: (BuildContext context, Widget? child) {
           return MaterialApp.router(
-            localizationsDelegates:  const [
-              AppLocalizations.delegate,
+            localizationsDelegates: const [
               GlobalMaterialLocalizations.delegate,
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
             supportedLocales: const [
-              Locale('en'),
-              Locale('es'),
+              Locale('en', ''),
+              Locale('es', ''),
             ],
             title: "Vitaloria",
             theme: lightTheme,

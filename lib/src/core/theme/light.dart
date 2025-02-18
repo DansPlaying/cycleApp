@@ -6,6 +6,7 @@ const kDisabledColor = Color(0xffC3C3C3);
 const kBgImgGrey = Color(0xffD9D9D9);
 const kBgDisabledInput = Color(0xffDAD8DB);
 const kDisableInput = Color(0xff979797);
+const kPointGraphColor = Color(0xffC9C7C7);
 const kAppBarColor = Color(0xffF8F8F8);
 const kCustomGrey = Color(0xff8C8385);
 const kLightGrey = Color(0xffE6E6E6);
@@ -16,6 +17,7 @@ const kMustard = Color(0xffFFD160);
 const kPink = Color(0xffD175AF);
 const kCustomPurple = Color(0xff601B49);
 const kLightPink = Color(0xffFFE5F0);
+const kBlue = Color(0xff18B9FE);
 const kTransparent = Colors.transparent;
 
 final lightTheme = ThemeData(
