@@ -27,10 +27,10 @@ class GraphicPeriod extends StatelessWidget {
             Container(
               width: 315,
               height: 315,
-              color: kBurgundy,
+              // color: kBurgundy,
             ),
             Container(
-              color: kCustomGrey,
+              // color: kCustomGrey,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
