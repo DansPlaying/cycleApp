@@ -3,6 +3,11 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 const kWhiteColor = Colors.white;
 const kDisabledColor = Color(0xffC3C3C3);
+const kBgImgGrey = Color(0xffD9D9D9);
+const kBgDisabledInput = Color(0xffDAD8DB);
+const kDisableInput = Color(0xff979797);
+const kPointGraphColor = Color(0xffC9C7C7);
+const kAppBarColor = Color(0xffF8F8F8);
 const kCustomGrey = Color(0xff8C8385);
 const kLightGrey = Color(0xffE6E6E6);
 const kSkinColor = Color(0xffEDC0BD);
@@ -12,6 +17,8 @@ const kMustard = Color(0xffFFD160);
 const kPink = Color(0xffD175AF);
 const kCustomPurple = Color(0xff601B49);
 const kLightPink = Color(0xffFFE5F0);
+const kBlue = Color(0xff18B9FE);
+const kTransparent = Colors.transparent;
 
 final lightTheme = ThemeData(
   useMaterial3: true,
@@ -29,23 +36,57 @@ final lightTheme = ThemeData(
     surface: kWhiteColor,
     onSurface: kPink,
   ),
+  elevatedButtonTheme: ElevatedButtonThemeData(
+    style: ElevatedButton.styleFrom(
+      backgroundColor: kPink,
+      foregroundColor: kWhiteColor,
+      shadowColor: const Color.fromARGB(170, 158, 158, 158),
+      elevation: 8,
+      textStyle: const TextStyle(
+          color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500),
+      minimumSize: Size(253.w, 65.h),
+      padding: EdgeInsets.symmetric(vertical: 10.h),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20.r),
+      ),
+    ),
+  ),
+  appBarTheme: AppBarTheme(
+      // backgroundColor: kWhiteColor,
+      elevation: 8,
+      centerTitle: true,
+      color: kWhiteColor,
+      surfaceTintColor: kWhiteColor,
+      shadowColor: const Color.fromARGB(86, 158, 158, 158)),
   dialogBackgroundColor: kLightPink,
   fontFamily: 'Poppins',
   textTheme: TextTheme(
-    titleMedium: TextStyle(
+    titleLarge: TextStyle(
       fontSize: 20.sp,
       color: kPink,
       fontWeight: FontWeight.w500,
     ),
+    titleMedium: TextStyle(
+      fontSize: 15.sp,
+      color: kCustomPurple,
+      fontWeight: FontWeight.bold,
+    ),
     titleSmall: TextStyle(
       fontSize: 14.sp,
       color: kCustomPurple,
-      fontWeight: FontWeight.w500
+      fontWeight: FontWeight.w500,
     ),
+    headlineLarge: TextStyle(
+        fontSize: 20.sp, fontWeight: FontWeight.bold, color: kCustomPurple),
     headlineMedium: TextStyle(
       fontSize: 14.sp,
       color: kPink,
       fontWeight: FontWeight.w300,
+    ),
+    bodyMedium: TextStyle(
+      fontSize: 16.sp,
+      fontWeight: FontWeight.w500,
+      color: kWhiteColor,
     ),
     labelLarge: TextStyle(
       fontSize: 13.sp,
@@ -55,12 +96,17 @@ final lightTheme = ThemeData(
     labelMedium: TextStyle(
       fontSize: 12.sp,
       color: kDisabledColor,
-      fontWeight: FontWeight.w500
+      fontWeight: FontWeight.w500,
     ),
     labelSmall: TextStyle(
       fontSize: 11.sp,
       color: kDisabledColor,
-      fontWeight: FontWeight.w500
-    )
-  )
+      fontWeight: FontWeight.w500,
+    ),
+    bodySmall: TextStyle(
+      fontSize: 10.sp,
+      color: kDisabledColor,
+      fontWeight: FontWeight.w500,
+    ),
+  ),
 );
