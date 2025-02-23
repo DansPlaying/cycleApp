@@ -47,6 +47,7 @@ flutter:
     # Add assets from the images directory to the application.
     - assets/images/svg/
     - assets/images/
+    - assets/images/png/
   fonts:
     - family: Poppins
       fonts:

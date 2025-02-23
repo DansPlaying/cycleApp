@@ -15,6 +15,7 @@ const kCustomRed = Color(0xffEB4335);
 const kBurgundy = Color(0xff870A00);
 const kMustard = Color(0xffFFD160);
 const kPink = Color(0xffD175AF);
+const kPinkSelection = Color(0xffFFC1EA);
 const kCustomPurple = Color(0xff601B49);
 const kLightPink = Color(0xffFFE5F0);
 const kBlue = Color(0xff18B9FE);
