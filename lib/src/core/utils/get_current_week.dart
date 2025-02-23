@@ -41,3 +41,10 @@ List<String> getCurrentAndNextPeriod(){
     '$nextMonthName ${now.day}'
   ];
 }
+
+String getCurrentDay(){
+  DateTime now = DateTime.now();
+  String currentMonth = DateFormat('MMMM', 'es').format(now);
+
+  return '${now.day} de $currentMonth';
+}
