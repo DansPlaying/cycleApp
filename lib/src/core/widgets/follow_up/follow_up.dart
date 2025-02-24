@@ -9,11 +9,12 @@ import 'package:vitaloria/src/core/utils/get_current_week.dart';
 import 'package:vitaloria/src/core/widgets/follow_up/cubit/follow_up_cubit.dart';
 
 class FollowUp extends StatelessWidget {
-  const FollowUp({super.key});
+  const FollowUp({super.key, required this.date});
+  final DateTime date; 
 
   @override
   Widget build(BuildContext context) {
-    String today = getCurrentDay();
+    String day = getDay(date);
     final theme = Theme.of(context);
 
     return BlocProvider<FollowUpCubit>.value(
@@ -54,7 +55,7 @@ class FollowUp extends StatelessWidget {
                               ),
                             ),
                             TextSpan(
-                              text: today,
+                              text: day,
                               style: theme.textTheme.titleLarge!.copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: kCustomPurple,

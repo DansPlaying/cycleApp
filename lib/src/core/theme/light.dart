@@ -4,6 +4,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 const kWhiteColor = Colors.white;
 const kDisabledColor = Color(0xffC3C3C3);
 const kBgImgGrey = Color(0xffD9D9D9);
+const kCustomBlack = Color(0xff363132);
+const kGreyDailyCalendarText = Color(0xffA4A3A3);
 const kBgDisabledInput = Color(0xffDAD8DB);
 const kDisableInput = Color(0xff979797);
 const kPointGraphColor = Color(0xffC9C7C7);
@@ -43,8 +45,11 @@ final lightTheme = ThemeData(
       foregroundColor: kWhiteColor,
       shadowColor: const Color.fromARGB(170, 158, 158, 158),
       elevation: 8,
-      textStyle: const TextStyle(
-          color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500),
+      textStyle: TextStyle(
+        color: Colors.white,
+        fontSize: 16.sp,
+        fontWeight: FontWeight.w500,
+      ),
       minimumSize: Size(253.w, 65.h),
       padding: EdgeInsets.symmetric(vertical: 10.h),
       shape: RoundedRectangleBorder(

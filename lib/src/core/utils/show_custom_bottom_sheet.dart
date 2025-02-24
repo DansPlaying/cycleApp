@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-Future<void> showCustomBottomSheet({
+Future<bool?> showCustomBottomSheet({
   required BuildContext context,
   required Widget child,
   void Function()? moreActions,
@@ -10,12 +10,12 @@ Future<void> showCustomBottomSheet({
   final ThemeData theme = Theme.of(context);
 
   if (moreActions != null) moreActions();
-  await showModalBottomSheet(
+  return await showModalBottomSheet(
     backgroundColor: backgroundColor ?? theme.scaffoldBackgroundColor,
     isDismissible: true,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(
-        top: Radius.circular(15.r),
+        top: Radius.circular(30.r),
       ),
     ),
     context: context,

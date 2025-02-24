@@ -26,25 +26,23 @@ List<CurrentWeekDays> getCurrentWeekDays() {
   return weekDays;
 }
 
-List<String> getCurrentAndNextPeriod(){
+List<String> getCurrentAndNextPeriod() {
   DateTime now = DateTime.now();
   DateTime nextMonth = DateTime(now.year, now.month + 1, now.day);
 
-  String currentMonth = DateFormat('MMMM', 'es').format(now);
-  String nextMonthName = DateFormat('MMMM', 'es').format(nextMonth);
-  currentMonth = currentMonth[0].toUpperCase() + currentMonth.substring(1);
-  nextMonthName = nextMonthName[0].toUpperCase() + nextMonthName.substring(1);
+  String currentMonth = parsedMonth(now);
+  String nextMonthName = parsedMonth(nextMonth);
 
-
-  return [
-    '$currentMonth ${now.day}',
-    '$nextMonthName ${now.day}'
-  ];
+  return ['$currentMonth ${now.day}', '$nextMonthName ${now.day}'];
 }
 
-String getCurrentDay(){
-  DateTime now = DateTime.now();
-  String currentMonth = DateFormat('MMMM', 'es').format(now);
+String getDay(date) {
+  String currentMonth = parsedMonth(date);
 
-  return '${now.day} de $currentMonth';
+  return '${date.day} de $currentMonth';
+}
+
+String parsedMonth(DateTime date) {
+  String parsed = DateFormat('MMMM', 'es').format(date);
+  return parsed[0].toUpperCase() + parsed.substring(1);
 }
