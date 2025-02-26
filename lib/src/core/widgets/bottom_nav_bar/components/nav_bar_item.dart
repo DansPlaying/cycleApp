@@ -20,7 +20,7 @@ class NavBarItem extends StatelessWidget {
     return Column(
       children: [
         SvgPicture.asset(
-          assetSvg,
+          'assets/images/svg/$assetSvg',
           height: 30.h,
           colorFilter: ColorFilter.mode(
             isSelected ? theme.colorScheme.primary : theme.disabledColor,

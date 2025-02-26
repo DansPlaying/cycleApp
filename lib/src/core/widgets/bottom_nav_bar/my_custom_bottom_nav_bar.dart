@@ -22,11 +22,11 @@ class MyCustomBottomNavBar extends StatelessWidget {
   });
 
   final List<NavBarElements> navBarElements = const [
-    NavBarElements(assetRoute: 'assets/images/svg/water-drop.svg', text: 'Hoy'),
-    NavBarElements(assetRoute: 'assets/images/svg/calendar.svg', text: 'Calendario'),
-    NavBarElements(assetRoute: 'assets/images/svg/plus.svg', text: 'Seguimiento'),
-    NavBarElements(assetRoute: 'assets/images/svg/explore.svg', text: 'Explorar'),
-    NavBarElements(assetRoute: 'assets/images/svg/person.svg', text: 'Perfil')
+    NavBarElements(assetRoute: 'water-drop.svg', text: 'Hoy'),
+    NavBarElements(assetRoute: 'calendar.svg', text: 'Calendario'),
+    NavBarElements(assetRoute: 'plus.svg', text: 'Seguimiento'),
+    NavBarElements(assetRoute: 'explore.svg', text: 'Explorar'),
+    NavBarElements(assetRoute: 'person.svg', text: 'Perfil')
   ];
 
   @override

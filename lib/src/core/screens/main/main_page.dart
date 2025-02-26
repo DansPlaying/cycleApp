@@ -31,11 +31,20 @@ class MainScreen extends StatelessWidget {
           ),
         ),
         builder: (context, child) {
-          
+          final NavigationCubit navCubit = BlocProvider.of<NavigationCubit>(context);
           return BlocListener<NavigationCubit, NavigationState>(
             listener: (context, state) {
+              int index = 0;
+              if(state.currentBottomNavigationIndex == 2){
+                index = 1;
+                navCubit.setBottomNavigationIndex(1);
+                
+              }else{
+                index = state.currentBottomNavigationIndex;
+              }
+
               AutoTabsRouter.of(context)
-                  .setActiveIndex(state.currentBottomNavigationIndex);
+                  .setActiveIndex(index);
             },
             child: BlocBuilder<NavigationCubit, NavigationState>(
               builder: (context, state) {
