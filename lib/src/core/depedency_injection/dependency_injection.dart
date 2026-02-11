@@ -29,16 +29,16 @@ Future<void> init() async {
     () => FirebaseAuthRepository(sl<FirebaseAuth>()),
   );
   sl.registerLazySingleton<IUserRepository>(
-    () => FirestoreUserRepository(sl<FirebaseFirestore>()),
+    () => FirestoreUserRepository(firestore: sl<FirebaseFirestore>()),
   );
   sl.registerLazySingleton<ICycleRepository>(
-    () => FirestoreCycleRepository(sl<FirebaseFirestore>()),
+    () => FirestoreCycleRepository(firestore: sl<FirebaseFirestore>()),
   );
   sl.registerLazySingleton<IDailyLogRepository>(
-    () => FirestoreDailyLogRepository(sl<FirebaseFirestore>()),
+    () => FirestoreDailyLogRepository(firestore: sl<FirebaseFirestore>()),
   );
   sl.registerLazySingleton<IPredictionRepository>(
-    () => FirestorePredictionRepository(sl<FirebaseFirestore>()),
+    () => FirestorePredictionRepository(firestore: sl<FirebaseFirestore>()),
   );
 
   // * Cubits - Factory (new instance each time)
@@ -61,7 +61,9 @@ Future<void> init() async {
   sl.registerLazySingleton<CycleCubit>(
     () => CycleCubit(
       cycleRepository: sl<ICycleRepository>(),
+      dailyLogRepository: sl<IDailyLogRepository>(),
       predictionRepository: sl<IPredictionRepository>(),
+      userRepository: sl<IUserRepository>(),
     ),
   );
 

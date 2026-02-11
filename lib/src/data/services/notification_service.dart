@@ -252,6 +252,8 @@ class NotificationService {
       _convertToTZDateTime(scheduledDate),
       details,
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
       payload: payload,
     );
 
@@ -267,15 +269,14 @@ class NotificationService {
     await cancelNotificationsByChannel('period_reminders');
 
     for (final prediction in predictions) {
-      if (prediction.type == PredictionType.period &&
-          prediction.startDate != null) {
-        final reminderDate =
-            prediction.startDate!.subtract(Duration(days: daysBefore));
+      if (prediction.type == PredictionType.period) {
+        final startDate = prediction.predictedRange.start;
+        final reminderDate = startDate.subtract(Duration(days: daysBefore));
 
         // Only schedule if reminder date is in the future
         if (reminderDate.isAfter(DateTime.now())) {
           await scheduleNotification(
-            id: prediction.startDate!.millisecondsSinceEpoch ~/ 1000,
+            id: startDate.millisecondsSinceEpoch ~/ 1000,
             title: 'Recordatorio de Período',
             body: 'Tu período podría comenzar en $daysBefore días',
             scheduledDate: reminderDate,
@@ -295,15 +296,15 @@ class NotificationService {
     await cancelNotificationsByChannel('fertile_window');
 
     for (final prediction in predictions) {
-      if (prediction.type == PredictionType.fertileWindow &&
-          prediction.startDate != null) {
+      if (prediction.type == PredictionType.fertile) {
+        final startDate = prediction.predictedRange.start;
         // Only schedule if start date is in the future
-        if (prediction.startDate!.isAfter(DateTime.now())) {
+        if (startDate.isAfter(DateTime.now())) {
           await scheduleNotification(
-            id: (prediction.startDate!.millisecondsSinceEpoch ~/ 1000) + 1,
+            id: (startDate.millisecondsSinceEpoch ~/ 1000) + 1,
             title: 'Ventana Fértil',
             body: 'Tu ventana fértil comienza hoy',
-            scheduledDate: prediction.startDate!,
+            scheduledDate: startDate,
             channelId: 'fertile_window',
             payload: 'fertile_window',
           );

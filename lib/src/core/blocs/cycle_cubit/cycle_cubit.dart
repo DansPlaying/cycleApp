@@ -6,7 +6,6 @@ import 'package:cycleapp/src/core/utils/cycle_calculator.dart';
 import 'package:cycleapp/src/data/models/cycle_model.dart';
 import 'package:cycleapp/src/data/models/daily_log_model.dart';
 import 'package:cycleapp/src/data/models/prediction_model.dart';
-import 'package:cycleapp/src/data/models/user_model.dart';
 import 'package:cycleapp/src/data/repositories/cycle_repository.dart';
 import 'package:cycleapp/src/data/repositories/daily_log_repository.dart';
 import 'package:cycleapp/src/data/repositories/prediction_repository.dart';

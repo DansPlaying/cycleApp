@@ -162,7 +162,7 @@ class FirestoreCycleRepository implements ICycleRepository {
     if (completedCycles.isEmpty) return 28; // Default
 
     final total =
-        completedCycles.fold<int>(0, (sum, c) => sum + c.cycleLength!);
+        completedCycles.fold<int>(0, (acc, c) => acc + c.cycleLength!);
     return (total / completedCycles.length).round();
   }
 
@@ -176,7 +176,7 @@ class FirestoreCycleRepository implements ICycleRepository {
     if (completedCycles.isEmpty) return 5; // Default
 
     final total =
-        completedCycles.fold<int>(0, (sum, c) => sum + c.periodLength!);
+        completedCycles.fold<int>(0, (acc, c) => acc + c.periodLength!);
     return (total / completedCycles.length).round();
   }
 }

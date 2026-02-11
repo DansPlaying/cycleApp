@@ -123,6 +123,7 @@ class _SaveButtonState extends State<_SaveButton> {
 
       // Get follow-up cubit state and convert to DailyLogModel
       final followUpCubit = context.read<FollowUpCubit>();
+      final cycleCubit = context.read<CycleCubit>();
       final dailyLog = followUpCubit.toDailyLogModel(
         userId: userId,
         date: widget.date,
@@ -134,7 +135,6 @@ class _SaveButtonState extends State<_SaveButton> {
 
       // Also check if this indicates period start/end
       if (dailyLog.hasPeriodData) {
-        final cycleCubit = context.read<CycleCubit>();
         // If it's a period day and no current cycle, start a new one
         final cycleState = cycleCubit.state;
         if (cycleState is CycleLoaded) {
