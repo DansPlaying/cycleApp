@@ -1,15 +1,47 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get_it/get_it.dart';
-import 'package:vitaloria/src/core/blocs/bottom_bar_navigation_bloc/bottom_bar_navigation_cubit.dart';
-import 'package:vitaloria/src/core/router/guards/guards.dart';
-import 'package:vitaloria/src/core/router/router.dart';
-import 'package:vitaloria/src/core/widgets/follow_up/cubit/follow_up_cubit.dart';
-import 'package:vitaloria/src/features/settings/settings_controller.dart';
-import 'package:vitaloria/src/features/settings/settings_service.dart';
+import 'package:cycleapp/src/core/blocs/bottom_bar_navigation_bloc/bottom_bar_navigation_cubit.dart';
+import 'package:cycleapp/src/core/blocs/cycle_cubit/cycle_cubit.dart';
+import 'package:cycleapp/src/core/router/guards/guards.dart';
+import 'package:cycleapp/src/core/router/router.dart';
+import 'package:cycleapp/src/core/widgets/follow_up/cubit/follow_up_cubit.dart';
+import 'package:cycleapp/src/data/repositories/cycle_repository.dart';
+import 'package:cycleapp/src/data/repositories/daily_log_repository.dart';
+import 'package:cycleapp/src/data/repositories/prediction_repository.dart';
+import 'package:cycleapp/src/data/repositories/user_repository.dart';
+import 'package:cycleapp/src/features/auth/data/repositories/auth_repository.dart';
+import 'package:cycleapp/src/features/auth/data/repositories/firebase_auth_repository.dart';
+import 'package:cycleapp/src/features/auth/presentation/cubit/auth_cubit.dart';
+import 'package:cycleapp/src/data/services/notification_service.dart';
+import 'package:cycleapp/src/features/settings/settings_controller.dart';
+import 'package:cycleapp/src/features/settings/settings_service.dart';
 
 final sl = GetIt.instance;
 
 Future<void> init() async {
-  // * core
+  // * External - Firebase
+  sl.registerLazySingleton<FirebaseAuth>(() => FirebaseAuth.instance);
+  sl.registerLazySingleton<FirebaseFirestore>(() => FirebaseFirestore.instance);
+
+  // * Repositories
+  sl.registerLazySingleton<IAuthRepository>(
+    () => FirebaseAuthRepository(sl<FirebaseAuth>()),
+  );
+  sl.registerLazySingleton<IUserRepository>(
+    () => FirestoreUserRepository(sl<FirebaseFirestore>()),
+  );
+  sl.registerLazySingleton<ICycleRepository>(
+    () => FirestoreCycleRepository(sl<FirebaseFirestore>()),
+  );
+  sl.registerLazySingleton<IDailyLogRepository>(
+    () => FirestoreDailyLogRepository(sl<FirebaseFirestore>()),
+  );
+  sl.registerLazySingleton<IPredictionRepository>(
+    () => FirestorePredictionRepository(sl<FirebaseFirestore>()),
+  );
+
+  // * Cubits - Factory (new instance each time)
   sl.registerFactory(
     () => NavigationCubit(),
   );
@@ -17,13 +49,30 @@ Future<void> init() async {
   sl.registerFactory(
     () => FollowUpCubit(),
   );
-  
 
-  // * External
+  // * Cubits - Singleton (shared state)
+  sl.registerLazySingleton<AuthCubit>(
+    () => AuthCubit(
+      authRepository: sl<IAuthRepository>(),
+      userRepository: sl<IUserRepository>(),
+    ),
+  );
 
+  sl.registerLazySingleton<CycleCubit>(
+    () => CycleCubit(
+      cycleRepository: sl<ICycleRepository>(),
+      predictionRepository: sl<IPredictionRepository>(),
+    ),
+  );
+
+  // * Router and Guards
   sl.registerLazySingleton(() => AppRouter());
-  sl.registerLazySingleton(() => SettingsController(sl()));
-  sl.registerLazySingleton(() => AuthGuard());
-  sl.registerLazySingleton(() => SettingsService());
+  sl.registerLazySingleton(() => AuthGuard(sl<IAuthRepository>()));
 
+  // * Services
+  sl.registerLazySingleton(() => NotificationService());
+
+  // * Settings
+  sl.registerLazySingleton(() => SettingsService());
+  sl.registerLazySingleton(() => SettingsController(sl()));
 }

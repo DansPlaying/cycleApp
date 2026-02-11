@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:vitaloria/src/core/theme/light.dart';
+import 'package:cycleapp/src/core/theme/light.dart';
 
 AppBar customAppBar(
   BuildContext context, {

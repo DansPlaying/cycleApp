@@ -64,6 +64,6 @@ class DefaultFirebaseOptions {
     projectId: 'vitalora-app',
     storageBucket: 'vitalora-app.firebasestorage.app',
     iosClientId: '752897286743-nlt24d02bp1f5ihkc2ih1vh150lissik.apps.googleusercontent.com',
-    iosBundleId: 'com.example.vitaloria',
+    iosBundleId: 'com.example.cycleapp',
   );
 }

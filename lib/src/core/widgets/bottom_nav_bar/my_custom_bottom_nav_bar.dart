@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:vitaloria/src/core/widgets/bottom_nav_bar/components/nav_bar_item.dart';
+import 'package:cycleapp/src/core/widgets/bottom_nav_bar/components/nav_bar_item.dart';
 
 import '../../blocs/bottom_bar_navigation_bloc/bottom_bar_navigation_cubit.dart';
 

@@ -1,13 +1,13 @@
-name: vitaloria
+name: cycleapp
 description: "A new Flutter project."
 
 # Prevent accidental publishing to pub.dev.
-publish_to: 'none'
+publish_to: "none"
 
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.4.4 <4.0.0'
+  sdk: ">=3.4.4 <4.0.0"
 
 dependencies:
   auto_route: ^9.3.0+1
@@ -22,13 +22,14 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_bloc: ^9.0.0
+  flutter_local_notifications: ^17.0.0
   get_it: ^8.0.3
+  google_sign_in: ^6.2.1
   hooked_bloc: ^1.6.0
-  intl: ^0.19.0
+  intl: ^0.20.2
   flutter_screenutil: ^5.9.3
   equatable: ^2.0.7
   flutter_svg: ^2.0.17
-  
 
 dev_dependencies:
   flutter_lints: ^5.0.0

@@ -1,6 +1,6 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
-import 'package:vitaloria/src/core/router/router.gr.dart';
+import 'package:cycleapp/src/core/router/router.gr.dart';
 
 import 'sample_item.dart';
 

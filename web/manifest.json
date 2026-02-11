@@ -1,6 +1,6 @@
 {
-    "name": "vitaloria",
-    "short_name": "vitaloria",
+    "name": "CycleApp",
+    "short_name": "CycleApp",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

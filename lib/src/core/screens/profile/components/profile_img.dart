@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:vitaloria/src/core/theme/light.dart';
+import 'package:cycleapp/src/core/theme/light.dart';
 
 class ProfileImg extends StatelessWidget {
-  final hasUrl = true;
-  const ProfileImg({super.key});
+  final String? photoUrl;
+
+  const ProfileImg({super.key, this.photoUrl});
 
   @override
   Widget build(BuildContext context) {
+    final hasUrl = photoUrl != null && photoUrl!.isNotEmpty;
+
     return SizedBox(
       height: 225.w,
       width: 225.w,
@@ -27,30 +30,20 @@ class ProfileImg extends StatelessWidget {
             clipBehavior: Clip.hardEdge,
             child: hasUrl
                 ? Image.network(
-                    'https://st4.depositphotos.com/12982378/30958/i/450/depositphotos_309582382-stock-photo-attractive-young-woman-white-shirt.jpg',
+                    photoUrl!,
                     fit: BoxFit.cover,
                     alignment: Alignment.topCenter,
                     loadingBuilder: (context, child, loadingProgress) {
                       if (loadingProgress == null) return child;
-                      return Center(
+                      return const Center(
                         child: CircularProgressIndicator(),
                       );
                     },
                     errorBuilder: (context, error, stackTrace) {
-                      return Icon(
-                        Icons.error,
-                        size: 50,
-                        color: Colors.red,
-                      );
+                      return _buildPlaceholder();
                     },
                   )
-                : Align(
-                    alignment: Alignment.center,
-                    child: SvgPicture.asset(
-                      'assets/images/svg/logo-white.svg',
-                      width: 110.w,
-                    ),
-                  ),
+                : _buildPlaceholder(),
           ),
           Positioned(
             bottom: 0,
@@ -61,6 +54,16 @@ class ProfileImg extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildPlaceholder() {
+    return Align(
+      alignment: Alignment.center,
+      child: SvgPicture.asset(
+        'assets/images/svg/logo-white.svg',
+        width: 110.w,
       ),
     );
   }

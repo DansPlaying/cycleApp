@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:vitaloria/src/core/theme/light.dart';
+import 'package:cycleapp/src/core/theme/light.dart';
 
 class CustomInputsProfile extends StatelessWidget {
   final String title;
@@ -9,6 +9,7 @@ class CustomInputsProfile extends StatelessWidget {
   final TextEditingController controller;
   final bool hasFocus;
   final FocusNode focusNode;
+  final bool enabled;
   const CustomInputsProfile({
     super.key,
     required this.title,
@@ -16,6 +17,7 @@ class CustomInputsProfile extends StatelessWidget {
     required this.hasFocus,
     required this.svgRoute,
     required this.focusNode,
+    this.enabled = true,
   });
 
   @override
@@ -35,8 +37,9 @@ class CustomInputsProfile extends StatelessWidget {
         child: TextField(
           controller: controller,
           focusNode: focusNode,
+          enabled: enabled,
           style: theme.textTheme.titleMedium!.copyWith(
-            color: hasFocus ? kCustomPurple : kDisableInput,
+            color: enabled && hasFocus ? kCustomPurple : kDisableInput,
           ),
           decoration: InputDecoration(
             labelText: title,

@@ -1,6 +1,6 @@
 import 'package:auto_route/annotations.dart';
 import 'package:flutter/material.dart';
-import 'package:vitaloria/src/core/depedency_injection/dependency_injection.dart';
+import 'package:cycleapp/src/core/depedency_injection/dependency_injection.dart';
 
 import 'settings_controller.dart';
 

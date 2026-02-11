@@ -1,16 +1,18 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:vitaloria/src/core/theme/light.dart';
-import 'package:vitaloria/src/core/utils/get_current_week.dart';
+import 'package:cycleapp/src/core/blocs/cycle_cubit/cycle_cubit.dart';
+import 'package:cycleapp/src/core/theme/light.dart';
+import 'package:cycleapp/src/core/utils/cycle_calculator.dart';
+import 'package:cycleapp/src/core/utils/get_current_week.dart';
 
 class GraphicPeriod extends StatelessWidget {
   const GraphicPeriod({super.key});
 
   @override
   Widget build(BuildContext context) {
-    List<String> data = getCurrentAndNextPeriod();
     double sizeSquare = 280;
     double radius = 315 / 2;
     double effectiveRadius = radius - (40 / 2);
@@ -18,77 +20,150 @@ class GraphicPeriod extends StatelessWidget {
     double theta = angle * (pi / 180);
 
     final theme = Theme.of(context);
-    return Column(
-      children: [
-        Stack(
-          alignment: Alignment.center,
+
+    return BlocBuilder<CycleCubit, CycleState>(
+      builder: (context, state) {
+        String todayText = '';
+        String nextPeriodText = '';
+        int currentDay = 0;
+        int cycleLength = 28;
+        int periodLength = 5;
+        CyclePhase currentPhase = CyclePhase.unknown;
+
+        if (state is CycleLoaded) {
+          currentDay = state.currentCycleDay ?? 0;
+          cycleLength = state.averageCycleLength;
+          periodLength = state.averagePeriodLength;
+          currentPhase = state.currentPhase;
+
+          switch (currentPhase) {
+            case CyclePhase.menstruation:
+              todayText = 'Día $currentDay de período';
+              break;
+            case CyclePhase.fertile:
+              todayText = 'Ventana fértil';
+              break;
+            case CyclePhase.ovulation:
+              todayText = 'Día de ovulación';
+              break;
+            case CyclePhase.follicular:
+              todayText = 'Fase folicular';
+              break;
+            case CyclePhase.luteal:
+              todayText = 'Fase lútea';
+              break;
+            case CyclePhase.unknown:
+              todayText = 'Sin datos';
+              break;
+          }
+
+          if (state.daysUntilNextPeriod > 0) {
+            if (state.daysUntilNextPeriod == 1) {
+              nextPeriodText = 'Próximo período: mañana';
+            } else {
+              nextPeriodText = 'Próximo período:\nen ${state.daysUntilNextPeriod} días';
+            }
+          } else if (state.daysUntilNextPeriod == 0) {
+            nextPeriodText = 'Tu período podría comenzar hoy';
+          } else if (currentPhase == CyclePhase.menstruation) {
+            nextPeriodText = 'Período en curso';
+          } else {
+            final data = getCurrentAndNextPeriod();
+            nextPeriodText = 'Próximo período:\n${data[1]}';
+          }
+        } else {
+          final data = getCurrentAndNextPeriod();
+          todayText = data[0];
+          nextPeriodText = 'Próximo período:\n${data[1]}';
+        }
+
+        return Column(
           children: [
-            Container(
-              width: 315,
-              height: 315,
-              // color: kBurgundy,
-            ),
-            Container(
-              // color: kCustomGrey,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  SizedBox(
-                    width: sizeSquare,
-                    height: sizeSquare,
-                    child: CustomPaint(
-                      painter: CycleProgressPainter(),
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                const SizedBox(
+                  width: 315,
+                  height: 315,
+                ),
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    SizedBox(
+                      width: sizeSquare,
+                      height: sizeSquare,
+                      child: CustomPaint(
+                        painter: CycleProgressPainter(
+                          currentDay: currentDay,
+                          cycleLength: cycleLength,
+                          periodLength: periodLength,
+                          currentPhase: currentPhase,
+                        ),
+                      ),
                     ),
-                  ),
-                  Column(
-                    children: [
-                      Text(
-                        'Hoy',
-                        style: theme.textTheme.labelMedium!.copyWith(
-                          color: theme.colorScheme.primary,
+                    Column(
+                      children: [
+                        Text(
+                          'Hoy',
+                          style: theme.textTheme.labelMedium!.copyWith(
+                            color: theme.colorScheme.primary,
+                          ),
                         ),
-                      ),
-                      Text(
-                        data[0],
-                        style: theme.textTheme.titleLarge,
-                      ),
-                      SizedBox(
-                        height: 5,
-                      ),
-                      Text(
-                        'Próximo periodo: \n${data[1]}',
-                        style: theme.textTheme.labelMedium!.copyWith(
-                          color: kBurgundy,
+                        Text(
+                          todayText,
+                          style: theme.textTheme.titleLarge,
+                          textAlign: TextAlign.center,
                         ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
+                        const SizedBox(
+                          height: 5,
+                        ),
+                        Text(
+                          nextPeriodText,
+                          style: theme.textTheme.labelMedium!.copyWith(
+                            color: kBurgundy,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                    Positioned(
+                      top: 0,
+                      left: 62,
+                      child: SvgPicture.asset('assets/images/svg/gota.svg',
+                          height: 35),
+                    ),
+                  ],
+                ),
+                Positioned(
+                  left: radius + effectiveRadius * cos(theta) - (30 / 2),
+                  top: radius + effectiveRadius * sin(theta) - (30 / 2),
+                  child: SvgPicture.asset(
+                    'assets/images/svg/fertilidad.svg',
+                    height: 35,
                   ),
-                  Positioned(
-                    top: 0,
-                    left: 62,
-                    child: SvgPicture.asset('assets/images/svg/gota.svg',
-                        height: 35),
-                  ),
-                ],
-              ),
-            ),
-            Positioned(
-              left: radius + effectiveRadius * cos(theta) - (30 / 2),
-              top: radius + effectiveRadius * sin(theta) - (30 / 2),
-              child: SvgPicture.asset(
-                'assets/images/svg/fertilidad.svg',
-                height: 35,
-              ),
+                ),
+              ],
             ),
           ],
-        ),
-      ],
+        );
+      },
     );
   }
 }
 
 class CycleProgressPainter extends CustomPainter {
+  final int currentDay;
+  final int cycleLength;
+  final int periodLength;
+  final CyclePhase currentPhase;
+
+  CycleProgressPainter({
+    required this.currentDay,
+    required this.cycleLength,
+    required this.periodLength,
+    required this.currentPhase,
+  });
+
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
@@ -98,56 +173,67 @@ class CycleProgressPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 40;
 
-    // **📍 Dibujar los segmentos**
-    final List<Map<String, dynamic>> segments = [
-      {
-        "color": Colors.grey.shade300,
-        "start": -pi / 2,
-        "sweep": 5.4,
-      },
-      {
-        "color": kCustomRed,
-        "start": -pi / 2,
-        "sweep": 10 * 0.15,
-      },
-      {
-        "color": kBurgundy,
-        "start": -pi / 2,
-        "sweep": 7 * 0.15,
-      },
-      {
-        "color": kBlue,
-        "start": 1.3,
-        "sweep": 7 * 0.15,
-      },
-    ];
+    final totalAngle = 2 * pi * 0.86;
+    final startAngle = -pi / 2;
 
-    for (var segment in segments) {
-      paint.color = segment["color"];
-      canvas.drawArc(
-        Rect.fromCircle(
-          center: center,
-          radius: radius,
-        ),
-        segment["start"],
-        segment["sweep"],
-        false,
-        paint,
-      );
-    }
+    final periodSweep = (periodLength / cycleLength) * totalAngle;
+
+    final ovulationDay = cycleLength - 14;
+    final fertileStart = ovulationDay - 5;
+    final fertileEnd = ovulationDay + 1;
+
+    final fertileStartAngle = startAngle + ((fertileStart - 1) / cycleLength) * totalAngle;
+    final fertileSweep = ((fertileEnd - fertileStart + 1) / cycleLength) * totalAngle;
+
+    paint.color = Colors.grey.shade300;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      startAngle,
+      totalAngle,
+      false,
+      paint,
+    );
+
+    paint.color = kBurgundy;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      startAngle,
+      periodSweep * 0.7,
+      false,
+      paint,
+    );
+
+    paint.color = kCustomRed;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      startAngle,
+      periodSweep,
+      false,
+      paint,
+    );
+
+    paint.color = kBlue;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      fertileStartAngle,
+      fertileSweep,
+      false,
+      paint,
+    );
 
     _drawDots(
       canvas,
       center,
       radius * 0.75,
-      31,
+      cycleLength,
+      currentDay,
     );
   }
 
-  void _drawDots(Canvas canvas, Offset center, double radius, int totalDots) {
+  void _drawDots(Canvas canvas, Offset center, double radius, int totalDots, int currentDot) {
     for (int i = 0; i < totalDots; i++) {
       final dotPaint = Paint()
-        ..color = i < DateTime.now().day ? kBurgundy : kPointGraphColor;
+        ..color = i < currentDot ? kBurgundy : kPointGraphColor;
       double angle = (1.82 * pi * i / totalDots) - (pi / 2);
       Offset dotOffset =
           center + Offset(radius * cos(angle), radius * sin(angle));
@@ -156,5 +242,9 @@ class CycleProgressPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(CustomPainter oldDelegate) => false;
+  bool shouldRepaint(CycleProgressPainter oldDelegate) =>
+      oldDelegate.currentDay != currentDay ||
+      oldDelegate.cycleLength != cycleLength ||
+      oldDelegate.periodLength != periodLength ||
+      oldDelegate.currentPhase != currentPhase;
 }

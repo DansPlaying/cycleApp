@@ -2,10 +2,10 @@ import 'package:auto_route/annotations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:vitaloria/src/core/screens/home/components/graphic_period.dart';
-import 'package:vitaloria/src/core/screens/home/components/week_period_status.dart';
-import 'package:vitaloria/src/core/theme/light.dart';
-import 'package:vitaloria/src/core/widgets/custom_appbar.dart';
+import 'package:cycleapp/src/core/screens/home/components/graphic_period.dart';
+import 'package:cycleapp/src/core/screens/home/components/week_period_status.dart';
+import 'package:cycleapp/src/core/theme/light.dart';
+import 'package:cycleapp/src/core/widgets/custom_appbar.dart';
 
 @RoutePage()
 class HomeScreen extends StatelessWidget {
