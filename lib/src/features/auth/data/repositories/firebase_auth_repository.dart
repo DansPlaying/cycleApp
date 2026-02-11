@@ -8,12 +8,11 @@ import 'package:cycleapp/src/features/auth/data/repositories/auth_repository.dar
 /// Firebase implementation of IAuthRepository
 class FirebaseAuthRepository implements IAuthRepository {
   final FirebaseAuth _auth;
-  final GoogleSignIn _googleSignIn;
+  final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
+  Future<void>? _googleSignInInit;
   IUserRepository? _userRepository;
 
-  FirebaseAuthRepository(FirebaseAuth auth)
-      : _auth = auth,
-        _googleSignIn = GoogleSignIn();
+  FirebaseAuthRepository(FirebaseAuth auth) : _auth = auth;
 
   IUserRepository get _userRepo {
     _userRepository ??= sl<IUserRepository>();
@@ -99,17 +98,17 @@ class FirebaseAuthRepository implements IAuthRepository {
   @override
   Future<AuthResult> signInWithGoogle() async {
     try {
-      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
-      if (googleUser == null) {
-        return AuthResult(error: 'Inicio de sesión cancelado');
+      await _ensureGoogleSignInInitialized();
+
+      final googleUser = await _googleSignIn.authenticate();
+      final googleAuth = googleUser.authentication;
+      final idToken = googleAuth.idToken;
+      if (idToken == null) {
+        return AuthResult(error: 'No se pudo obtener el token de Google');
       }
 
-      final GoogleSignInAuthentication googleAuth =
-          await googleUser.authentication;
-
       final credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
+        idToken: idToken,
       );
 
       final userCredential = await _auth.signInWithCredential(credential);
@@ -159,8 +158,16 @@ class FirebaseAuthRepository implements IAuthRepository {
 
   @override
   Future<void> signOut() async {
-    await _googleSignIn.signOut();
+    try {
+      await _googleSignIn.signOut();
+    } catch (_) {
+      // Ignore Google sign-out errors
+    }
     await _auth.signOut();
+  }
+
+  Future<void> _ensureGoogleSignInInitialized() {
+    return _googleSignInInit ??= _googleSignIn.initialize();
   }
 
   @override

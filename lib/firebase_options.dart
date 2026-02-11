@@ -50,20 +50,19 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyC_LVlJeCwUWLKXuvPMwlew2O3x361onf8',
-    appId: '1:752897286743:android:6506b154f4aa7d3f49f912',
-    messagingSenderId: '752897286743',
-    projectId: 'vitalora-app',
-    storageBucket: 'vitalora-app.firebasestorage.app',
+    apiKey: 'AIzaSyDYVDgN_Wcuvq21fXIhy52JAT-5oKe_fXo',
+    appId: '1:140626321988:android:ab9cf7faf95c6876311211',
+    messagingSenderId: '140626321988',
+    projectId: 'cycle-app-e532e',
+    storageBucket: 'cycle-app-e532e.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyD8PM9zG1FsldG95h5DDnPSp1md-qoZl48',
-    appId: '1:752897286743:ios:43f986c39899563c49f912',
-    messagingSenderId: '752897286743',
-    projectId: 'vitalora-app',
-    storageBucket: 'vitalora-app.firebasestorage.app',
-    iosClientId: '752897286743-nlt24d02bp1f5ihkc2ih1vh150lissik.apps.googleusercontent.com',
+    apiKey: 'AIzaSyA0vh72YH5Ry7e2uLj2SqlohA2v6BHarzM',
+    appId: '1:140626321988:ios:d041f6c93f2ebf48311211',
+    messagingSenderId: '140626321988',
+    projectId: 'cycle-app-e532e',
+    storageBucket: 'cycle-app-e532e.firebasestorage.app',
     iosBundleId: 'com.example.cycleapp',
   );
 }

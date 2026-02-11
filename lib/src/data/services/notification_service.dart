@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/timezone.dart' as tz;
+import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:cycleapp/src/data/models/prediction_model.dart';
 
 /// Service for handling push notifications (FCM) and local notifications
@@ -20,6 +22,9 @@ class NotificationService {
   /// Initialize the notification service
   Future<void> initialize() async {
     if (_isInitialized) return;
+
+    // Initialize timezone
+    tz_data.initializeTimeZones();
 
     // Request permissions
     await _requestPermissions();
@@ -64,7 +69,7 @@ class NotificationService {
     );
 
     await _localNotifications.initialize(
-      initSettings,
+      settings: initSettings,
       onDidReceiveNotificationResponse: _onNotificationTapped,
     );
 
@@ -208,10 +213,10 @@ class NotificationService {
     );
 
     await _localNotifications.show(
-      DateTime.now().millisecondsSinceEpoch ~/ 1000,
-      title,
-      body,
-      details,
+      id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+      title: title,
+      body: body,
+      notificationDetails: details,
       payload: payload,
     );
   }
@@ -246,14 +251,12 @@ class NotificationService {
     );
 
     await _localNotifications.zonedSchedule(
-      id,
-      title,
-      body,
-      _convertToTZDateTime(scheduledDate),
-      details,
+      id: id,
+      title: title,
+      body: body,
+      scheduledDate: tz.TZDateTime.from(scheduledDate, tz.local),
+      notificationDetails: details,
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
       payload: payload,
     );
 
@@ -319,7 +322,7 @@ class NotificationService {
     required int minute,
   }) async {
     // Cancel existing daily reminder
-    await _localNotifications.cancel(0);
+    await _localNotifications.cancel(id: 0);
 
     final now = DateTime.now();
     var scheduledDate = DateTime(now.year, now.month, now.day, hour, minute);
@@ -355,16 +358,8 @@ class NotificationService {
 
   /// Cancel a specific notification by ID
   Future<void> cancelNotification(int id) async {
-    await _localNotifications.cancel(id);
+    await _localNotifications.cancel(id: id);
     log('NotificationService: cancelled notification $id');
-  }
-
-  /// Convert DateTime to TZDateTime for scheduling
-  /// Using a simplified approach without timezone package
-  dynamic _convertToTZDateTime(DateTime dateTime) {
-    // flutter_local_notifications expects TZDateTime
-    // For simplicity, we use the local timezone
-    return dateTime;
   }
 
   String _getChannelName(String channelId) {
