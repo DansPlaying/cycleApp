@@ -78,35 +78,39 @@ class WeekPeriodStatus extends StatelessWidget {
   }
 
   Color _getDayColor(DateTime date, CycleState state) {
-    if (state is CycleLoaded && state.lastPeriodStart != null) {
-      final cycleDay = getCycleDay(
-        date,
-        state.lastPeriodStart,
-        state.averageCycleLength,
-      );
-
-      if (cycleDay != null) {
-        final phase = getCyclePhase(
-          cycleDay: cycleDay,
-          cycleLength: state.averageCycleLength,
-          periodLength: state.averagePeriodLength,
-        );
-
-        switch (phase) {
-          case CyclePhase.menstruation:
-            return kBurgundy;
-          case CyclePhase.fertile:
-          case CyclePhase.ovulation:
-            return kBlue;
-          case CyclePhase.luteal:
-            return kSkinColor;
-          case CyclePhase.follicular:
-          case CyclePhase.unknown:
-            return kPink;
-        }
-      }
+    // No data available - show neutral gray
+    if (state is! CycleLoaded || state.lastPeriodStart == null) {
+      return kLightGrey;
     }
 
-    return kBurgundy;
+    final cycleDay = getCycleDay(
+      date,
+      state.lastPeriodStart,
+      state.averageCycleLength,
+    );
+
+    if (cycleDay == null) {
+      return kLightGrey;
+    }
+
+    final phase = getCyclePhase(
+      cycleDay: cycleDay,
+      cycleLength: state.averageCycleLength,
+      periodLength: state.averagePeriodLength,
+    );
+
+    switch (phase) {
+      case CyclePhase.menstruation:
+        return kBurgundy;
+      case CyclePhase.fertile:
+      case CyclePhase.ovulation:
+        return kBlue;
+      case CyclePhase.luteal:
+        return kSkinColor;
+      case CyclePhase.follicular:
+        return kPink;
+      case CyclePhase.unknown:
+        return kLightGrey;
+    }
   }
 }

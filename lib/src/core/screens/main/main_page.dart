@@ -49,7 +49,7 @@ class MainScreen extends StatelessWidget {
             child: BlocBuilder<NavigationCubit, NavigationState>(
               builder: (context, state) {
                 return Scaffold(
-                  extendBody: true,
+                  extendBody: false,
                   bottomNavigationBar: const MyCustomBottomNavBar(),
                   body: child,
                 );

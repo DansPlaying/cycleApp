@@ -13,6 +13,34 @@ class FollowUpForm extends StatefulWidget {
 }
 
 class _FollowUpFormState extends State<FollowUpForm> {
+  void _showInfoDialog(BuildContext context, String title, String description) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title.replaceAll(':', '')),
+        content: SingleChildScrollView(
+          child: Text(
+            description.isEmpty ? 'Información no disponible.' : description,
+            style: TextStyle(
+              fontSize: 14.sp,
+              color: kCustomBlack,
+              height: 1.5,
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(
+              'Cerrar',
+              style: TextStyle(color: kPink),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<FollowUpCubit, FollowUpCubitState>(
@@ -37,10 +65,13 @@ class _FollowUpFormState extends State<FollowUpForm> {
                       SizedBox(
                         width: 20.w,
                       ),
-                      Text(
-                        'Leer más >',
-                        style: theme.textTheme.labelMedium!.copyWith(
-                          color: kBlue,
+                      GestureDetector(
+                        onTap: () => _showInfoDialog(context, param.name, param.description),
+                        child: Text(
+                          'Leer más >',
+                          style: theme.textTheme.labelMedium!.copyWith(
+                            color: kBlue,
+                          ),
                         ),
                       )
                     ],
@@ -81,7 +112,7 @@ class _FollowUpFormState extends State<FollowUpForm> {
                                     border: Border.all(
                                       color: symptom.isSelected
                                           ? kPink
-                                          : kWhiteColor,
+                                          : kLightPink,
                                       width: 2,
                                     ),
                                   ),
