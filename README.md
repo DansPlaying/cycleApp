@@ -3,7 +3,7 @@
 Una aplicación para el seguimiento del ciclo menstrual y control de salud femenina.
 
 <p align="center">
-  <img src="screenshots/explore.png" alt="CycleApp Explorar" width="300">
+  <img src="assets/images/cyclo-app.png" alt="CycleApp Explorar" width="300">
 </p>
 
 ## Descripción
@@ -19,18 +19,21 @@ CycleApp es una aplicación móvil desarrollada en Flutter que ayuda a las mujer
 ## Características
 
 ### Seguimiento del Ciclo
+
 - Registro de inicio y fin del período
 - Predicción de próximos períodos
 - Detección de fase actual (menstruación, folicular, ovulación, lútea)
 - Cálculo de fertilidad
 
 ### Seguimiento Diario
+
 - 13 categorías de síntomas con más de 80 opciones
 - Registro de flujo, manchado, dolor, energía
 - Seguimiento de estado emocional
 - Actividad física y laboral
 
 ### Blog Educativo
+
 - Artículos sobre salud femenina
 - Categorías: Salud Menstrual, Nutrición, Ejercicio, Salud Mental, Fertilidad
 - Contenido en español
@@ -46,12 +49,14 @@ CycleApp es una aplicación móvil desarrollada en Flutter que ayuda a las mujer
 ## Instalación
 
 1. Clona el repositorio:
+
 ```bash
 git clone https://github.com/DansPlaying/cycle-app.git
 cd cycle-app
 ```
 
 2. Instala las dependencias:
+
 ```bash
 flutter pub get
 ```
@@ -62,6 +67,7 @@ flutter pub get
    - Colócalos en las carpetas correspondientes
 
 4. Ejecuta la aplicación:
+
 ```bash
 flutter run
 ```
