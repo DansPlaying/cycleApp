@@ -10,6 +10,7 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:auto_route/auto_route.dart' as _i15;
+import 'package:collection/collection.dart' as _i18;
 import 'package:cycleapp/src/core/router/authenticated_router.dart' as _i1;
 import 'package:cycleapp/src/core/screens/calendar/calendar_page.dart' as _i2;
 import 'package:cycleapp/src/core/screens/explore/explore_page.dart' as _i3;
@@ -37,7 +38,7 @@ import 'package:flutter/material.dart' as _i16;
 /// [_i1.AuthenticatedRouterPage]
 class AuthenticatedRouterRoute extends _i15.PageRouteInfo<void> {
   const AuthenticatedRouterRoute({List<_i15.PageRouteInfo>? children})
-    : super(AuthenticatedRouterRoute.name, initialChildren: children);
+      : super(AuthenticatedRouterRoute.name, initialChildren: children);
 
   static const String name = 'AuthenticatedRouterRoute';
 
@@ -53,7 +54,7 @@ class AuthenticatedRouterRoute extends _i15.PageRouteInfo<void> {
 /// [_i2.CalendarScreen]
 class CalendarRoute extends _i15.PageRouteInfo<void> {
   const CalendarRoute({List<_i15.PageRouteInfo>? children})
-    : super(CalendarRoute.name, initialChildren: children);
+      : super(CalendarRoute.name, initialChildren: children);
 
   static const String name = 'CalendarRoute';
 
@@ -69,7 +70,7 @@ class CalendarRoute extends _i15.PageRouteInfo<void> {
 /// [_i3.ExploreScreen]
 class ExploreRoute extends _i15.PageRouteInfo<void> {
   const ExploreRoute({List<_i15.PageRouteInfo>? children})
-    : super(ExploreRoute.name, initialChildren: children);
+      : super(ExploreRoute.name, initialChildren: children);
 
   static const String name = 'ExploreRoute';
 
@@ -85,7 +86,7 @@ class ExploreRoute extends _i15.PageRouteInfo<void> {
 /// [_i4.FollowUpScreen]
 class FollowUpRoute extends _i15.PageRouteInfo<void> {
   const FollowUpRoute({List<_i15.PageRouteInfo>? children})
-    : super(FollowUpRoute.name, initialChildren: children);
+      : super(FollowUpRoute.name, initialChildren: children);
 
   static const String name = 'FollowUpRoute';
 
@@ -101,7 +102,7 @@ class FollowUpRoute extends _i15.PageRouteInfo<void> {
 /// [_i5.ForgotPasswordScreen]
 class ForgotPasswordRoute extends _i15.PageRouteInfo<void> {
   const ForgotPasswordRoute({List<_i15.PageRouteInfo>? children})
-    : super(ForgotPasswordRoute.name, initialChildren: children);
+      : super(ForgotPasswordRoute.name, initialChildren: children);
 
   static const String name = 'ForgotPasswordRoute';
 
@@ -117,7 +118,7 @@ class ForgotPasswordRoute extends _i15.PageRouteInfo<void> {
 /// [_i6.HomeScreen]
 class HomeRoute extends _i15.PageRouteInfo<void> {
   const HomeRoute({List<_i15.PageRouteInfo>? children})
-    : super(HomeRoute.name, initialChildren: children);
+      : super(HomeRoute.name, initialChildren: children);
 
   static const String name = 'HomeRoute';
 
@@ -133,7 +134,7 @@ class HomeRoute extends _i15.PageRouteInfo<void> {
 /// [_i7.LoginScreen]
 class LoginRoute extends _i15.PageRouteInfo<void> {
   const LoginRoute({List<_i15.PageRouteInfo>? children})
-    : super(LoginRoute.name, initialChildren: children);
+      : super(LoginRoute.name, initialChildren: children);
 
   static const String name = 'LoginRoute';
 
@@ -149,7 +150,7 @@ class LoginRoute extends _i15.PageRouteInfo<void> {
 /// [_i8.MainScreen]
 class MainRoute extends _i15.PageRouteInfo<void> {
   const MainRoute({List<_i15.PageRouteInfo>? children})
-    : super(MainRoute.name, initialChildren: children);
+      : super(MainRoute.name, initialChildren: children);
 
   static const String name = 'MainRoute';
 
@@ -165,7 +166,7 @@ class MainRoute extends _i15.PageRouteInfo<void> {
 /// [_i9.OnboardingScreen]
 class OnboardingRoute extends _i15.PageRouteInfo<void> {
   const OnboardingRoute({List<_i15.PageRouteInfo>? children})
-    : super(OnboardingRoute.name, initialChildren: children);
+      : super(OnboardingRoute.name, initialChildren: children);
 
   static const String name = 'OnboardingRoute';
 
@@ -181,7 +182,7 @@ class OnboardingRoute extends _i15.PageRouteInfo<void> {
 /// [_i10.ProfileScreen]
 class ProfileRoute extends _i15.PageRouteInfo<void> {
   const ProfileRoute({List<_i15.PageRouteInfo>? children})
-    : super(ProfileRoute.name, initialChildren: children);
+      : super(ProfileRoute.name, initialChildren: children);
 
   static const String name = 'ProfileRoute';
 
@@ -202,10 +203,10 @@ class SampleItemListViewRoute
     List<_i17.SampleItem> items = const [],
     List<_i15.PageRouteInfo>? children,
   }) : super(
-         SampleItemListViewRoute.name,
-         args: SampleItemListViewRouteArgs(key: key, items: items),
-         initialChildren: children,
-       );
+          SampleItemListViewRoute.name,
+          args: SampleItemListViewRouteArgs(key: key, items: items),
+          initialChildren: children,
+        );
 
   static const String name = 'SampleItemListViewRoute';
 
@@ -231,13 +232,25 @@ class SampleItemListViewRouteArgs {
   String toString() {
     return 'SampleItemListViewRouteArgs{key: $key, items: $items}';
   }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! SampleItemListViewRouteArgs) return false;
+    return key == other.key &&
+        const _i18.ListEquality<_i17.SampleItem>().equals(items, other.items);
+  }
+
+  @override
+  int get hashCode =>
+      key.hashCode ^ const _i18.ListEquality<_i17.SampleItem>().hash(items);
 }
 
 /// generated route for
 /// [_i12.SettingsViewScreen]
 class SettingsViewRoute extends _i15.PageRouteInfo<void> {
   const SettingsViewRoute({List<_i15.PageRouteInfo>? children})
-    : super(SettingsViewRoute.name, initialChildren: children);
+      : super(SettingsViewRoute.name, initialChildren: children);
 
   static const String name = 'SettingsViewRoute';
 
@@ -253,7 +266,7 @@ class SettingsViewRoute extends _i15.PageRouteInfo<void> {
 /// [_i13.SignupScreen]
 class SignupRoute extends _i15.PageRouteInfo<void> {
   const SignupRoute({List<_i15.PageRouteInfo>? children})
-    : super(SignupRoute.name, initialChildren: children);
+      : super(SignupRoute.name, initialChildren: children);
 
   static const String name = 'SignupRoute';
 
@@ -269,7 +282,7 @@ class SignupRoute extends _i15.PageRouteInfo<void> {
 /// [_i14.SplashScreen]
 class SplashRoute extends _i15.PageRouteInfo<void> {
   const SplashRoute({List<_i15.PageRouteInfo>? children})
-    : super(SplashRoute.name, initialChildren: children);
+      : super(SplashRoute.name, initialChildren: children);
 
   static const String name = 'SplashRoute';
 

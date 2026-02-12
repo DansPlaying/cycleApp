@@ -6,10 +6,12 @@ import 'package:cycleapp/src/core/blocs/cycle_cubit/cycle_cubit.dart';
 import 'package:cycleapp/src/core/router/guards/guards.dart';
 import 'package:cycleapp/src/core/router/router.dart';
 import 'package:cycleapp/src/core/widgets/follow_up/cubit/follow_up_cubit.dart';
+import 'package:cycleapp/src/data/repositories/blog_repository.dart';
 import 'package:cycleapp/src/data/repositories/cycle_repository.dart';
 import 'package:cycleapp/src/data/repositories/daily_log_repository.dart';
 import 'package:cycleapp/src/data/repositories/prediction_repository.dart';
 import 'package:cycleapp/src/data/repositories/user_repository.dart';
+import 'package:cycleapp/src/core/blocs/blog_cubit/blog_cubit.dart';
 import 'package:cycleapp/src/features/auth/data/repositories/auth_repository.dart';
 import 'package:cycleapp/src/features/auth/data/repositories/email_link_storage.dart';
 import 'package:cycleapp/src/features/auth/data/repositories/firebase_auth_repository.dart';
@@ -42,6 +44,9 @@ Future<void> init() async {
   sl.registerLazySingleton<IPredictionRepository>(
     () => FirestorePredictionRepository(firestore: sl<FirebaseFirestore>()),
   );
+  sl.registerLazySingleton<IBlogRepository>(
+    () => FirestoreBlogRepository(firestore: sl<FirebaseFirestore>()),
+  );
 
   // * Cubits - Factory (new instance each time)
   sl.registerFactory(
@@ -67,6 +72,10 @@ Future<void> init() async {
       predictionRepository: sl<IPredictionRepository>(),
       userRepository: sl<IUserRepository>(),
     ),
+  );
+
+  sl.registerLazySingleton<BlogCubit>(
+    () => BlogCubit(blogRepository: sl<IBlogRepository>()),
   );
 
   // * Router and Guards

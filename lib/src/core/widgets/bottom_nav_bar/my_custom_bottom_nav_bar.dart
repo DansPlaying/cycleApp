@@ -40,7 +40,14 @@ class MyCustomBottomNavBar extends StatelessWidget {
         return SafeArea(
           child: Container(
             decoration: BoxDecoration(
-              color: Color.fromARGB(150, 248, 248, 248),
+              color: const Color(0xFFF8F8F8),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, -2),
+                ),
+              ],
             ),
             height: 110.h,
             child: Padding(

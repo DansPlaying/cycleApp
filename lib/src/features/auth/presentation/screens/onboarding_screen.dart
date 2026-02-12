@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:cycleapp/src/core/blocs/cycle_cubit/cycle_cubit.dart';
 import 'package:cycleapp/src/core/router/router.gr.dart';
 import 'package:cycleapp/src/core/theme/light.dart';
 import 'package:cycleapp/src/data/models/user_model.dart';
@@ -96,6 +97,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           );
           // Don't auto-clear - let the user retry manually
         } else if (state is AuthAuthenticated && !state.requiresOnboarding) {
+          // Load cycle data for the authenticated user
+          context.read<CycleCubit>().loadCycleData(state.user.uid);
           context.router.replace(const MainRoute());
         }
       },

@@ -2,15 +2,30 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:cycleapp/src/core/blocs/cycle_cubit/cycle_cubit.dart';
 import 'package:cycleapp/src/core/theme/light.dart';
 import 'package:cycleapp/src/core/utils/cycle_calculator.dart';
-import 'package:cycleapp/src/core/utils/cycle_statistics.dart';
-import 'package:cycleapp/src/core/utils/get_current_week.dart';
 
 class GraphicPeriod extends StatelessWidget {
   const GraphicPeriod({super.key});
+
+  static const _months = [
+    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+  ];
+
+  String _formatDate(DateTime date) {
+    return '${_months[date.month - 1]} ${date.day}';
+  }
+
+  String _formatDateRange(DateTime start, DateTime end) {
+    if (start.month == end.month) {
+      return '${_months[start.month - 1]} ${start.day}-${end.day}';
+    }
+    return '${_months[start.month - 1]} ${start.day} - ${_months[end.month - 1]} ${end.day}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,10 +36,12 @@ class GraphicPeriod extends StatelessWidget {
     double theta = angle * (pi / 180);
 
     final theme = Theme.of(context);
+    final now = DateTime.now();
 
     return BlocBuilder<CycleCubit, CycleState>(
       builder: (context, state) {
-        String todayText = '';
+        String dateText = _formatDate(now);
+        String phaseText = '';
         String nextPeriodText = '';
         int currentDay = 0;
         int cycleLength = 28;
@@ -37,54 +54,33 @@ class GraphicPeriod extends StatelessWidget {
           periodLength = state.averagePeriodLength;
           currentPhase = state.currentPhase;
 
+          // Phase text
           switch (currentPhase) {
             case CyclePhase.menstruation:
-              todayText = 'Día $currentDay de período';
+              phaseText = 'Día $currentDay de período';
               break;
             case CyclePhase.fertile:
-              todayText = 'Ventana fértil';
+              phaseText = 'Ventana fértil';
               break;
             case CyclePhase.ovulation:
-              todayText = 'Día de ovulación';
+              phaseText = 'Día de ovulación';
               break;
             case CyclePhase.follicular:
-              todayText = 'Fase folicular';
+              phaseText = 'Fase folicular';
               break;
             case CyclePhase.luteal:
-              todayText = 'Fase lútea';
+              phaseText = 'Fase lútea';
               break;
             case CyclePhase.unknown:
-              todayText = 'Sin datos';
+              phaseText = 'Día $currentDay del ciclo';
               break;
           }
 
-          if (state.daysUntilNextPeriod > 0) {
-            if (state.daysUntilNextPeriod == 1) {
-              nextPeriodText = 'Próximo período: mañana';
-            } else {
-              // For irregular cycles, show a range
-              if (state.cycleRegularity == CycleRegularity.irregular ||
-                  state.cycleRegularity == CycleRegularity.veryIrregular) {
-                final buffer = getOvulationRangeBuffer(state.cycleRegularity);
-                final minDays = (state.daysUntilNextPeriod - buffer).clamp(1, 99);
-                final maxDays = state.daysUntilNextPeriod + buffer;
-                nextPeriodText = 'Próximo período:\nen $minDays-$maxDays días';
-              } else {
-                nextPeriodText = 'Próximo período:\nen ${state.daysUntilNextPeriod} días';
-              }
-            }
-          } else if (state.daysUntilNextPeriod == 0) {
-            nextPeriodText = 'Tu período podría comenzar hoy';
-          } else if (currentPhase == CyclePhase.menstruation) {
-            nextPeriodText = 'Período en curso';
-          } else {
-            final data = getCurrentAndNextPeriod();
-            nextPeriodText = 'Próximo período:\n${data[1]}';
-          }
+          // Next period prediction text
+          nextPeriodText = _getNextPeriodText(state, now);
         } else {
-          final data = getCurrentAndNextPeriod();
-          todayText = data[0];
-          nextPeriodText = 'Próximo período:\n${data[1]}';
+          phaseText = 'Cargando...';
+          nextPeriodText = '';
         }
 
         return Column(
@@ -120,17 +116,29 @@ class GraphicPeriod extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          todayText,
-                          style: theme.textTheme.titleLarge,
+                          dateText,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontSize: 22.sp,
+                            fontWeight: FontWeight.w600,
+                          ),
                           textAlign: TextAlign.center,
                         ),
-                        const SizedBox(
-                          height: 5,
-                        ),
+                        if (phaseText.isNotEmpty) ...[
+                          SizedBox(height: 4.h),
+                          Text(
+                            phaseText,
+                            style: theme.textTheme.labelMedium!.copyWith(
+                              color: kCustomGrey,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                        SizedBox(height: 8.h),
                         Text(
                           nextPeriodText,
                           style: theme.textTheme.labelMedium!.copyWith(
                             color: kBurgundy,
+                            fontWeight: FontWeight.w500,
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -158,6 +166,66 @@ class GraphicPeriod extends StatelessWidget {
         );
       },
     );
+  }
+
+  String _getNextPeriodText(CycleLoaded state, DateTime now) {
+    // Currently in period
+    if (state.currentPhase == CyclePhase.menstruation) {
+      return 'Período en curso';
+    }
+
+    // Calculate expected date
+    if (state.lastPeriodStart == null) {
+      return '';
+    }
+
+    final expectedDate = state.lastPeriodStart!.add(
+      Duration(days: state.averageCycleLength),
+    );
+
+    // Period might start today
+    if (state.daysUntilNextPeriod == 0) {
+      return 'Podría comenzar hoy';
+    }
+
+    // Period is tomorrow
+    if (state.daysUntilNextPeriod == 1) {
+      return 'Próximo período:\nmañana';
+    }
+
+    // Period is late
+    if (state.daysUntilNextPeriod < 0) {
+      final daysLate = state.daysUntilNextPeriod.abs();
+      return 'Período retrasado\n$daysLate días';
+    }
+
+    // Show based on regularity
+    switch (state.cycleRegularity) {
+      case CycleRegularity.regular:
+        return 'Próximo período:\n${_formatDate(expectedDate)}';
+
+      case CycleRegularity.mildlyIrregular:
+        // Show with ~ prefix for slight uncertainty
+        return 'Próximo período:\n~${_formatDate(expectedDate)}';
+
+      case CycleRegularity.irregular:
+        // Show date range
+        final buffer = (state.cycleStandardDeviation * 1.5).round().clamp(3, 7);
+        final rangeStart = expectedDate.subtract(Duration(days: buffer));
+        final rangeEnd = expectedDate.add(Duration(days: buffer));
+        return 'Próximo período:\n${_formatDateRange(rangeStart, rangeEnd)}';
+
+      case CycleRegularity.veryIrregular:
+        // Show wider date range
+        final buffer = (state.cycleStandardDeviation * 2).round().clamp(5, 14);
+        final rangeStart = expectedDate.subtract(Duration(days: buffer));
+        final rangeEnd = expectedDate.add(Duration(days: buffer));
+        return 'Próximo período:\n${_formatDateRange(rangeStart, rangeEnd)}';
+
+      case CycleRegularity.insufficient:
+        // Show with ~ prefix and note
+        return 'Próximo período:\n~${_formatDate(expectedDate)}';
+    }
   }
 }
 

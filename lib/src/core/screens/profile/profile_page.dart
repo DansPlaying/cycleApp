@@ -9,7 +9,6 @@ import 'package:cycleapp/src/core/router/router.gr.dart';
 import 'package:cycleapp/src/core/screens/profile/components/custom_inputs.dart';
 import 'package:cycleapp/src/core/screens/profile/components/custom_row_text.dart';
 import 'package:cycleapp/src/core/screens/profile/components/footer_page.dart';
-import 'package:cycleapp/src/core/screens/profile/components/profile_img.dart';
 import 'package:cycleapp/src/core/theme/light.dart';
 import 'package:cycleapp/src/core/utils/cycle_statistics.dart';
 import 'package:cycleapp/src/core/widgets/custom_appbar.dart';
@@ -379,11 +378,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           'assets/images/svg/logo.svg',
                           width: 171.w,
                         ),
-                      ),
-                      ProfileImg(
-                        photoUrl: authState is AuthAuthenticated
-                            ? authState.user.photoURL
-                            : null,
                       ),
                       Padding(
                         padding: EdgeInsets.symmetric(

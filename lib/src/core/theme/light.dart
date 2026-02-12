@@ -21,6 +21,7 @@ const kPinkSelection = Color(0xffFFC1EA);
 const kCustomPurple = Color(0xff601B49);
 const kLightPink = Color(0xffFFE5F0);
 const kBlue = Color(0xff18B9FE);
+const kCustomGreen = Color(0xff4CAF50);
 const kTransparent = Colors.transparent;
 
 final lightTheme = ThemeData(
@@ -114,5 +115,13 @@ final lightTheme = ThemeData(
       fontWeight: FontWeight.w500,
     ),
   ),
-  dialogTheme: DialogThemeData(backgroundColor: kLightPink),
+  dialogTheme: DialogThemeData(
+    backgroundColor: kWhiteColor,
+    surfaceTintColor: kWhiteColor,
+    titleTextStyle: TextStyle(
+      fontSize: 20,
+      fontWeight: FontWeight.bold,
+      color: kCustomPurple,
+    ),
+  ),
 );
