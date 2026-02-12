@@ -41,6 +41,87 @@ class _LoginScreenState extends State<LoginScreen> {
     context.read<AuthCubit>().signInWithGoogle();
   }
 
+  void _handleEmailLinkLogin() {
+    final email = _emailController.text.trim();
+    if (email.isEmpty) {
+      _showError('Por favor ingresa tu correo');
+      return;
+    }
+    if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
+      _showError('Ingresa un correo válido');
+      return;
+    }
+
+    context.read<AuthCubit>().sendSignInLinkToEmail(email);
+  }
+
+  void _showEmailLinkDialog() {
+    final emailController = TextEditingController(
+      text: _emailController.text.trim(),
+    );
+    final linkController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Ingresar con enlace'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: emailController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                  labelText: 'Correo electrónico',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: linkController,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Pega el enlace aquí',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancelar'),
+            ),
+            TextButton(
+              onPressed: () {
+                final email = emailController.text.trim();
+                final link = linkController.text.trim();
+                if (email.isEmpty || link.isEmpty) {
+                  _showError('Completa el correo y el enlace');
+                  return;
+                }
+                Navigator.of(context).pop();
+                context.read<AuthCubit>().signInWithEmailLink(
+                      email: email,
+                      link: link,
+                    );
+              },
+              child: const Text('Continuar'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.red,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -55,6 +136,13 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           );
           context.read<AuthCubit>().clearError();
+        } else if (state is AuthEmailLinkSent) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Enlace enviado a ${state.email}'),
+              backgroundColor: Colors.green,
+            ),
+          );
         } else if (state is AuthAuthenticated) {
           if (state.requiresOnboarding) {
             context.router.replace(const OnboardingRoute());
@@ -192,6 +280,24 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               )
                             : const Text('Iniciar sesión'),
+                      ),
+                    ),
+                    SizedBox(height: 12.h),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: isLoading ? null : _handleEmailLinkLogin,
+                        child: const Text('Enviar enlace de acceso'),
+                      ),
+                    ),
+                    SizedBox(height: 6.h),
+                    TextButton(
+                      onPressed: isLoading ? null : _showEmailLinkDialog,
+                      child: Text(
+                        'Tengo un enlace',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: kPink,
+                        ),
                       ),
                     ),
                     SizedBox(height: 20.h),

@@ -61,35 +61,35 @@ class FirestoreUserRepository implements IUserRepository {
 
   @override
   Future<void> updateCycleSettings(String userId, CycleSettings settings) async {
-    await _usersCollection.doc(userId).update({
+    await _usersCollection.doc(userId).set({
       'cycleSettings': settings.toMap(),
       'updatedAt': Timestamp.now(),
-    });
+    }, SetOptions(merge: true));
   }
 
   @override
   Future<void> updateNotificationPreferences(
       String userId, NotificationPreferences preferences) async {
-    await _usersCollection.doc(userId).update({
+    await _usersCollection.doc(userId).set({
       'notificationPreferences': preferences.toMap(),
       'updatedAt': Timestamp.now(),
-    });
+    }, SetOptions(merge: true));
   }
 
   @override
   Future<void> updateFcmToken(String userId, String token) async {
-    await _usersCollection.doc(userId).update({
+    await _usersCollection.doc(userId).set({
       'fcmToken': token,
       'updatedAt': Timestamp.now(),
-    });
+    }, SetOptions(merge: true));
   }
 
   @override
   Future<void> completeOnboarding(String userId) async {
-    await _usersCollection.doc(userId).update({
+    await _usersCollection.doc(userId).set({
       'onboardingCompleted': true,
       'updatedAt': Timestamp.now(),
-    });
+    }, SetOptions(merge: true));
   }
 
   @override

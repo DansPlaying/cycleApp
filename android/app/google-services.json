@@ -12,7 +12,12 @@
           "package_name": "com.example.cycleapp"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "140626321988-0mamuo03d5710ltcj571sd00c17cj745.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDYVDgN_Wcuvq21fXIhy52JAT-5oKe_fXo"
@@ -20,7 +25,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "140626321988-0mamuo03d5710ltcj571sd00c17cj745.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "140626321988-ubnsl71mj9cvi5mloi0tq4r0im0enfiq.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.cycleapp"
+              }
+            }
+          ]
         }
       }
     }

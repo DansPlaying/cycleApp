@@ -171,13 +171,18 @@ class UserModel extends Equatable {
   }
 
   factory UserModel.fromMap(Map<String, dynamic> map, String documentId) {
+    final now = DateTime.now();
     return UserModel(
       uid: documentId,
       email: map['email'],
       displayName: map['displayName'],
       photoUrl: map['photoUrl'],
-      createdAt: (map['createdAt'] as Timestamp).toDate(),
-      updatedAt: (map['updatedAt'] as Timestamp).toDate(),
+      createdAt: map['createdAt'] != null
+          ? (map['createdAt'] as Timestamp).toDate()
+          : now,
+      updatedAt: map['updatedAt'] != null
+          ? (map['updatedAt'] as Timestamp).toDate()
+          : now,
       cycleSettings: map['cycleSettings'] != null
           ? CycleSettings.fromMap(map['cycleSettings'])
           : const CycleSettings(),

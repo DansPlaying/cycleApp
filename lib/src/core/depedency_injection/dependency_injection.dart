@@ -11,6 +11,7 @@ import 'package:cycleapp/src/data/repositories/daily_log_repository.dart';
 import 'package:cycleapp/src/data/repositories/prediction_repository.dart';
 import 'package:cycleapp/src/data/repositories/user_repository.dart';
 import 'package:cycleapp/src/features/auth/data/repositories/auth_repository.dart';
+import 'package:cycleapp/src/features/auth/data/repositories/email_link_storage.dart';
 import 'package:cycleapp/src/features/auth/data/repositories/firebase_auth_repository.dart';
 import 'package:cycleapp/src/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:cycleapp/src/data/services/notification_service.dart';
@@ -25,6 +26,7 @@ Future<void> init() async {
   sl.registerLazySingleton<FirebaseFirestore>(() => FirebaseFirestore.instance);
 
   // * Repositories
+  sl.registerLazySingleton(() => EmailLinkStorage());
   sl.registerLazySingleton<IAuthRepository>(
     () => FirebaseAuthRepository(sl<FirebaseAuth>()),
   );

@@ -40,6 +40,14 @@ class _SplashScreenState extends State<SplashScreen> {
           }
         } else if (state is AuthUnauthenticated) {
           context.router.replace(const LoginRoute());
+        } else if (state is AuthError) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.message),
+              backgroundColor: Colors.red,
+            ),
+          );
+          context.router.replace(const LoginRoute());
         }
       },
       child: Scaffold(

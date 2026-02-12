@@ -63,6 +63,8 @@ class DefaultFirebaseOptions {
     messagingSenderId: '140626321988',
     projectId: 'cycle-app-e532e',
     storageBucket: 'cycle-app-e532e.firebasestorage.app',
+    iosClientId: '140626321988-ubnsl71mj9cvi5mloi0tq4r0im0enfiq.apps.googleusercontent.com',
     iosBundleId: 'com.example.cycleapp',
   );
+
 }

@@ -26,16 +26,24 @@ class AuthCubit extends Cubit<AuthState> {
   void _init() {
     _authSubscription = _authRepository.authStateChanges.listen((user) async {
       if (user != null) {
-        // Get user data from Firestore
-        final userData = await _userRepository.getUser(user.uid);
-        final requiresOnboarding =
-            userData == null || !userData.onboardingCompleted;
+        try {
+          // Get user data from Firestore
+          final userData = await _userRepository.getUser(user.uid);
+          final requiresOnboarding =
+              userData == null || !userData.onboardingCompleted;
 
-        emit(AuthAuthenticated(
-          user: user,
-          userData: userData,
-          requiresOnboarding: requiresOnboarding,
-        ));
+          emit(AuthAuthenticated(
+            user: user,
+            userData: userData,
+            requiresOnboarding: requiresOnboarding,
+          ));
+        } on FirebaseException catch (e) {
+          emit(AuthError(_mapFirestoreError(e)));
+          emit(const AuthUnauthenticated());
+        } catch (e) {
+          emit(AuthError('Error al cargar sesión: ${e.toString()}'));
+          emit(const AuthUnauthenticated());
+        }
       } else {
         emit(const AuthUnauthenticated());
       }
@@ -108,6 +116,39 @@ class AuthCubit extends Cubit<AuthState> {
     // Auth stream will emit the authenticated state
   }
 
+  /// Send passwordless sign-in link
+  Future<void> sendSignInLinkToEmail(String email) async {
+    emit(const AuthLoading(message: 'Enviando enlace de acceso...'));
+
+    final error = await _authRepository.sendSignInLinkToEmail(email: email);
+    if (error != null) {
+      emit(AuthError(error));
+      return;
+    }
+
+    emit(AuthEmailLinkSent(email));
+  }
+
+  /// Complete passwordless sign-in using a received link
+  Future<void> signInWithEmailLink({
+    required String email,
+    required String link,
+  }) async {
+    emit(const AuthLoading(message: 'Verificando enlace...'));
+
+    final result = await _authRepository.signInWithEmailLink(
+      email: email,
+      link: link,
+    );
+
+    if (result.isFailure) {
+      emit(AuthError(result.error!));
+      return;
+    }
+
+    // Auth stream will emit the authenticated state
+  }
+
   /// Send password reset email
   Future<void> sendPasswordResetEmail(String email) async {
     emit(const AuthLoading(message: 'Enviando correo...'));
@@ -139,6 +180,25 @@ class AuthCubit extends Cubit<AuthState> {
     emit(const AuthLoading(message: 'Guardando configuración...'));
 
     try {
+      print('DEBUG: Starting onboarding completion for user ${user.uid}');
+
+      // Ensure user document exists first
+      var userData = await _userRepository.getUser(user.uid);
+      print('DEBUG: Got user data: ${userData != null}');
+
+      if (userData == null) {
+        // Create user document if it doesn't exist
+        print('DEBUG: Creating new user document');
+        final newUser = UserModel.fromFirebaseUser(
+          uid: user.uid,
+          email: user.email,
+          displayName: user.displayName,
+          photoUrl: user.photoURL,
+        );
+        await _userRepository.createUser(newUser);
+        print('DEBUG: User document created');
+      }
+
       final cycleSettings = CycleSettings(
         averageCycleLength: cycleLength,
         averagePeriodLength: periodLength,
@@ -146,26 +206,45 @@ class AuthCubit extends Cubit<AuthState> {
         trackingGoal: trackingGoal,
       );
 
-      await _userRepository.updateCycleSettings(user.uid, cycleSettings);
+      print('DEBUG: Updating cycle settings');
+      await _userRepository.updateCycleSettings(user.uid, cycleSettings)
+          .timeout(const Duration(seconds: 10), onTimeout: () {
+        throw Exception('Timeout al guardar configuración. Verifica las reglas de Firestore.');
+      });
+      print('DEBUG: Cycle settings updated');
 
       if (notificationPreferences != null) {
+        print('DEBUG: Updating notification preferences');
         await _userRepository.updateNotificationPreferences(
           user.uid,
           notificationPreferences,
-        );
+        ).timeout(const Duration(seconds: 10), onTimeout: () {
+          throw Exception('Timeout al guardar preferencias.');
+        });
+        print('DEBUG: Notification preferences updated');
       }
 
-      await _userRepository.completeOnboarding(user.uid);
+      print('DEBUG: Completing onboarding');
+      await _userRepository.completeOnboarding(user.uid)
+          .timeout(const Duration(seconds: 10), onTimeout: () {
+        throw Exception('Timeout al completar onboarding.');
+      });
+      print('DEBUG: Onboarding marked complete');
 
       // Get updated user data
-      final userData = await _userRepository.getUser(user.uid);
+      print('DEBUG: Fetching updated user data');
+      userData = await _userRepository.getUser(user.uid);
+      print('DEBUG: Got updated user data: ${userData?.onboardingCompleted}');
 
       emit(AuthAuthenticated(
         user: user,
         userData: userData,
         requiresOnboarding: false,
       ));
-    } catch (e) {
+      print('DEBUG: Emitted AuthAuthenticated with requiresOnboarding: false');
+    } catch (e, stackTrace) {
+      print('DEBUG: Error in completeOnboarding: $e');
+      print('DEBUG: Stack trace: $stackTrace');
       emit(AuthError('Error al guardar: ${e.toString()}'));
     }
   }
@@ -225,15 +304,44 @@ class AuthCubit extends Cubit<AuthState> {
   void clearError() {
     final user = _authRepository.currentUser;
     if (user != null) {
-      _userRepository.getUser(user.uid).then((userData) {
+      // Keep the user authenticated with current state - don't re-fetch
+      // This prevents loops when saves fail during onboarding
+      final currentState = state;
+      if (currentState is AuthAuthenticated) {
         emit(AuthAuthenticated(
           user: user,
-          userData: userData,
-          requiresOnboarding: userData == null || !userData.onboardingCompleted,
+          userData: currentState.userData,
+          requiresOnboarding: currentState.requiresOnboarding,
         ));
-      });
+      } else {
+        // If we don't have previous authenticated state, fetch user data
+        _userRepository.getUser(user.uid).then((userData) {
+          emit(AuthAuthenticated(
+            user: user,
+            userData: userData,
+            requiresOnboarding: userData == null || !userData.onboardingCompleted,
+          ));
+        }).catchError((e) {
+          emit(const AuthUnauthenticated());
+        });
+      }
     } else {
       emit(const AuthUnauthenticated());
+    }
+  }
+
+  String _mapFirestoreError(FirebaseException e) {
+    switch (e.code) {
+      case 'unavailable':
+        return 'El servicio de datos no está disponible. Intenta de nuevo.';
+      case 'deadline-exceeded':
+        return 'La conexión tardó demasiado. Verifica tu internet y reintenta.';
+      case 'permission-denied':
+        return 'Permiso denegado. Revisa las reglas de Firestore.';
+      case 'unauthenticated':
+        return 'Tu sesión expiró. Inicia sesión nuevamente.';
+      default:
+        return 'Error de datos: ${e.message ?? e.code}';
     }
   }
 

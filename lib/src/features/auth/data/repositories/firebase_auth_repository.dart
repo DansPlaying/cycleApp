@@ -1,9 +1,13 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:cycleapp/firebase_options.dart';
+import 'package:cycleapp/src/core/config/auth_link_config.dart';
 import 'package:cycleapp/src/core/depedency_injection/dependency_injection.dart';
 import 'package:cycleapp/src/data/models/user_model.dart';
 import 'package:cycleapp/src/data/repositories/user_repository.dart';
 import 'package:cycleapp/src/features/auth/data/repositories/auth_repository.dart';
+import 'package:cycleapp/src/features/auth/data/repositories/email_link_storage.dart';
 
 /// Firebase implementation of IAuthRepository
 class FirebaseAuthRepository implements IAuthRepository {
@@ -11,12 +15,18 @@ class FirebaseAuthRepository implements IAuthRepository {
   final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
   Future<void>? _googleSignInInit;
   IUserRepository? _userRepository;
+  EmailLinkStorage? _emailLinkStorage;
 
   FirebaseAuthRepository(FirebaseAuth auth) : _auth = auth;
 
   IUserRepository get _userRepo {
     _userRepository ??= sl<IUserRepository>();
     return _userRepository!;
+  }
+
+  EmailLinkStorage get _emailStorage {
+    _emailLinkStorage ??= sl<EmailLinkStorage>();
+    return _emailLinkStorage!;
   }
 
   @override
@@ -50,6 +60,8 @@ class FirebaseAuthRepository implements IAuthRepository {
       return AuthResult(error: 'No se pudo iniciar sesión');
     } on FirebaseAuthException catch (e) {
       return AuthResult(error: _mapFirebaseError(e.code));
+    } on FirebaseException catch (e) {
+      return AuthResult(error: _mapFirestoreError(e));
     } catch (e) {
       return AuthResult(error: 'Error: ${e.toString()}');
     }
@@ -90,6 +102,8 @@ class FirebaseAuthRepository implements IAuthRepository {
       return AuthResult(error: 'No se pudo crear la cuenta');
     } on FirebaseAuthException catch (e) {
       return AuthResult(error: _mapFirebaseError(e.code));
+    } on FirebaseException catch (e) {
+      return AuthResult(error: _mapFirestoreError(e));
     } catch (e) {
       return AuthResult(error: 'Error: ${e.toString()}');
     }
@@ -98,7 +112,20 @@ class FirebaseAuthRepository implements IAuthRepository {
   @override
   Future<AuthResult> signInWithGoogle() async {
     try {
-      await _ensureGoogleSignInInitialized();
+      final options = DefaultFirebaseOptions.currentPlatform;
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+        final clientId = options.iosClientId;
+        if (clientId == null || clientId.isEmpty) {
+          return AuthResult(
+            error:
+                'Google Sign-In no está configurado. Habilita Google en Firebase '
+                'Authentication y vuelve a generar la configuración iOS.',
+          );
+        }
+        await _ensureGoogleSignInInitialized(clientId: clientId);
+      } else {
+        await _ensureGoogleSignInInitialized();
+      }
 
       final googleUser = await _googleSignIn.authenticate();
       final googleAuth = googleUser.authentication;
@@ -139,6 +166,91 @@ class FirebaseAuthRepository implements IAuthRepository {
       return AuthResult(error: 'No se pudo iniciar sesión con Google');
     } on FirebaseAuthException catch (e) {
       return AuthResult(error: _mapFirebaseError(e.code));
+    } on FirebaseException catch (e) {
+      return AuthResult(error: _mapFirestoreError(e));
+    } catch (e) {
+      return AuthResult(error: 'Error: ${e.toString()}');
+    }
+  }
+
+  @override
+  Future<String?> sendSignInLinkToEmail({required String email}) async {
+    try {
+      final settings = ActionCodeSettings(
+        url: AuthLinkConfig.emailSignInUrl,
+        handleCodeInApp: true,
+        iOSBundleId: AuthLinkConfig.iosBundleId,
+        androidPackageName: AuthLinkConfig.androidPackageName,
+        androidInstallApp: AuthLinkConfig.androidInstallApp,
+        androidMinimumVersion: AuthLinkConfig.androidMinimumVersion,
+        linkDomain: AuthLinkConfig.linkDomain,
+      );
+
+      await _auth.sendSignInLinkToEmail(
+        email: email,
+        actionCodeSettings: settings,
+      );
+      await _emailStorage.saveEmail(email);
+      return null;
+    } on FirebaseAuthException catch (e) {
+      return _mapFirebaseError(e.code);
+    } catch (e) {
+      return 'Error: ${e.toString()}';
+    }
+  }
+
+  @override
+  Future<AuthResult> signInWithEmailLink({
+    required String email,
+    required String link,
+  }) async {
+    try {
+      if (!_auth.isSignInWithEmailLink(link)) {
+        return AuthResult(error: 'El enlace no es válido para iniciar sesión');
+      }
+
+      final signInEmail = email.isNotEmpty ? email : await _emailStorage.readEmail();
+      if (signInEmail == null || signInEmail.isEmpty) {
+        return AuthResult(
+          error: 'Necesitamos el correo con el que solicitaste el enlace.',
+        );
+      }
+
+      final credential = await _auth.signInWithEmailLink(
+        email: signInEmail,
+        emailLink: link,
+      );
+
+      await _emailStorage.clear();
+
+      if (credential.user != null) {
+        var userData = await _userRepo.getUser(credential.user!.uid);
+        bool requiresOnboarding = false;
+
+        if (userData == null) {
+          final newUser = UserModel.fromFirebaseUser(
+            uid: credential.user!.uid,
+            email: credential.user!.email,
+            displayName: credential.user!.displayName,
+            photoUrl: credential.user!.photoURL,
+          );
+          await _userRepo.createUser(newUser);
+          requiresOnboarding = true;
+        } else {
+          requiresOnboarding = !userData.onboardingCompleted;
+        }
+
+        return AuthResult(
+          user: credential.user,
+          requiresOnboarding: requiresOnboarding,
+        );
+      }
+
+      return AuthResult(error: 'No se pudo iniciar sesión con el enlace');
+    } on FirebaseAuthException catch (e) {
+      return AuthResult(error: _mapFirebaseError(e.code));
+    } on FirebaseException catch (e) {
+      return AuthResult(error: _mapFirestoreError(e));
     } catch (e) {
       return AuthResult(error: 'Error: ${e.toString()}');
     }
@@ -151,6 +263,8 @@ class FirebaseAuthRepository implements IAuthRepository {
       return AuthResult(user: null);
     } on FirebaseAuthException catch (e) {
       return AuthResult(error: _mapFirebaseError(e.code));
+    } on FirebaseException catch (e) {
+      return AuthResult(error: _mapFirestoreError(e));
     } catch (e) {
       return AuthResult(error: 'Error: ${e.toString()}');
     }
@@ -166,8 +280,10 @@ class FirebaseAuthRepository implements IAuthRepository {
     await _auth.signOut();
   }
 
-  Future<void> _ensureGoogleSignInInitialized() {
-    return _googleSignInInit ??= _googleSignIn.initialize();
+  Future<void> _ensureGoogleSignInInitialized({String? clientId}) {
+    return _googleSignInInit ??= _googleSignIn.initialize(
+      clientId: clientId,
+    );
   }
 
   @override
@@ -233,8 +349,35 @@ class FirebaseAuthRepository implements IAuthRepository {
         return 'Error de conexión. Verifica tu internet';
       case 'requires-recent-login':
         return 'Por seguridad, vuelve a iniciar sesión';
+      case 'internal-error':
+        return 'Error interno de Firebase. Verifica la configuración de '
+            'Authentication y vuelve a intentar.';
+      case 'invalid-credential':
+      case 'invalid-login-credentials':
+        return 'Credenciales inválidas. Revisa tu correo y contraseña.';
+      case 'invalid-action-code':
+        return 'El enlace ya no es válido. Solicita uno nuevo.';
+      case 'expired-action-code':
+        return 'El enlace expiró. Solicita uno nuevo.';
+      case 'missing-email':
+        return 'Ingresa tu correo electrónico.';
       default:
         return 'Error de autenticación: $code';
+    }
+  }
+
+  String _mapFirestoreError(FirebaseException e) {
+    switch (e.code) {
+      case 'unavailable':
+        return 'El servicio de datos no está disponible. Intenta de nuevo.';
+      case 'deadline-exceeded':
+        return 'La conexión tardó demasiado. Verifica tu internet y reintenta.';
+      case 'permission-denied':
+        return 'Permiso denegado. Revisa las reglas de Firestore.';
+      case 'unauthenticated':
+        return 'Tu sesión expiró. Inicia sesión nuevamente.';
+      default:
+        return 'Error de datos: ${e.message ?? e.code}';
     }
   }
 }

@@ -85,9 +85,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             SnackBar(
               content: Text(state.message),
               backgroundColor: Colors.red,
+              duration: const Duration(seconds: 4),
+              action: SnackBarAction(
+                label: 'Reintentar',
+                textColor: Colors.white,
+                onPressed: () => _completeOnboarding(),
+              ),
             ),
           );
-          context.read<AuthCubit>().clearError();
+          // Don't auto-clear - let the user retry manually
         } else if (state is AuthAuthenticated && !state.requiresOnboarding) {
           context.router.replace(const MainRoute());
         }

@@ -63,6 +63,16 @@ class AuthPasswordResetSent extends AuthState {
   List<Object?> get props => [email];
 }
 
+/// Email link sent successfully
+class AuthEmailLinkSent extends AuthState {
+  final String email;
+
+  const AuthEmailLinkSent(this.email);
+
+  @override
+  List<Object?> get props => [email];
+}
+
 /// Onboarding completed state
 class AuthOnboardingCompleted extends AuthState {
   final User user;

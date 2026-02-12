@@ -40,6 +40,17 @@ abstract class IAuthRepository {
   /// Sign in with Google
   Future<AuthResult> signInWithGoogle();
 
+  /// Send email link for passwordless sign-in
+  Future<String?> sendSignInLinkToEmail({
+    required String email,
+  });
+
+  /// Complete email link sign-in
+  Future<AuthResult> signInWithEmailLink({
+    required String email,
+    required String link,
+  });
+
   /// Send password reset email
   Future<AuthResult> sendPasswordResetEmail(String email);
 
