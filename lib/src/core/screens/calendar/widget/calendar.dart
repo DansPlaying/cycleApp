@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:vitaloria/src/core/screens/calendar/widget/follow_up_day.dart';
-import 'package:vitaloria/src/core/theme/light.dart';
-import 'package:vitaloria/src/core/utils/get_calendar_data.dart';
-import 'package:vitaloria/src/core/utils/get_current_week.dart';
-import 'package:vitaloria/src/core/utils/show_custom_bottom_sheet.dart';
+import 'package:cycleapp/src/core/blocs/cycle_cubit/cycle_cubit.dart';
+import 'package:cycleapp/src/core/screens/calendar/widget/follow_up_day.dart';
+import 'package:cycleapp/src/core/theme/light.dart';
+import 'package:cycleapp/src/core/utils/get_calendar_data.dart';
+import 'package:cycleapp/src/core/utils/get_current_week.dart';
+import 'package:cycleapp/src/core/utils/show_custom_bottom_sheet.dart';
 
 class CustomCalendar extends StatefulWidget {
   const CustomCalendar({super.key});
@@ -29,23 +31,27 @@ class CustomCalendarState extends State<CustomCalendar> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Expanded(
-          child: ListView.builder(
-            controller: _controller,
-            padding: EdgeInsets.symmetric(vertical: 10),
-            itemCount: months.length,
-            itemBuilder: (context, index) {
-              return buildMonthView(months[index]);
-            },
-          ),
-        ),
-      ],
+    return BlocBuilder<CycleCubit, CycleState>(
+      builder: (context, cycleState) {
+        return Column(
+          children: [
+            Expanded(
+              child: ListView.builder(
+                controller: _controller,
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                itemCount: months.length,
+                itemBuilder: (context, index) {
+                  return buildMonthView(months[index], cycleState);
+                },
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
-  Widget buildMonthView(DateTime date) {
+  Widget buildMonthView(DateTime date, CycleState cycleState) {
     final theme = Theme.of(context);
     List<Widget> dayWidgets = [];
 
@@ -58,7 +64,7 @@ class CustomCalendarState extends State<CustomCalendar> {
     }
 
     for (int i = 1; i <= daysInMonth; i++) {
-      dayWidgets.add(buildDayItem(DateTime(date.year, date.month, i)));
+      dayWidgets.add(buildDayItem(DateTime(date.year, date.month, i), cycleState));
     }
 
     return Padding(
@@ -72,7 +78,7 @@ class CustomCalendarState extends State<CustomCalendar> {
               color: Colors.black.withAlpha(60),
               spreadRadius: 1,
               blurRadius: 5,
-              offset: Offset(0, 0),
+              offset: const Offset(0, 0),
             ),
           ],
         ),
@@ -110,10 +116,10 @@ class CustomCalendarState extends State<CustomCalendar> {
             GridView.count(
               crossAxisCount: 7,
               shrinkWrap: true,
-              physics: NeverScrollableScrollPhysics(),
+              physics: const NeverScrollableScrollPhysics(),
               children: dayWidgets,
             ),
-            SizedBox(
+            const SizedBox(
               height: 15,
             )
           ],
@@ -122,9 +128,9 @@ class CustomCalendarState extends State<CustomCalendar> {
     );
   }
 
-  Widget buildDayItem(DateTime date) {
+  Widget buildDayItem(DateTime date, CycleState cycleState) {
     final theme = Theme.of(context);
-    final colors = getDayColors(date);
+    final colors = _getDayColors(date, cycleState);
     return GestureDetector(
       onTap: () async {
         await showCustomBottomSheet(
@@ -136,7 +142,7 @@ class CustomCalendarState extends State<CustomCalendar> {
         );
       },
       child: Container(
-        margin: EdgeInsets.all(7),
+        margin: const EdgeInsets.all(7),
         decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: colors[0],
@@ -156,31 +162,21 @@ class CustomCalendarState extends State<CustomCalendar> {
     );
   }
 
-  List<Color> getDayColors(DateTime date) {
+  List<Color> _getDayColors(DateTime date, CycleState cycleState) {
+    // If cycle data is loaded, use it
+    if (cycleState is CycleLoaded) {
+      final colors = context.read<CycleCubit>().getDayColors(date);
+      return colors.cast<Color>();
+    }
+
+    // Fallback to basic today highlighting
     var now = DateTime.now();
     bool isToday =
         now.year == date.year && now.month == date.month && now.day == date.day;
 
-    Color backgroundColor;
-    if (isToday) {
-      backgroundColor = kWhiteColor;
-    } else if (date.day % 5 == 0) {
-      backgroundColor = kBlue;
-    } else if (date.day % 3 == 0) {
-      backgroundColor = kBurgundy;
-    } else if (date.day % 7 == 0) {
-      backgroundColor = kSkinColor;
-    } else {
-      backgroundColor = kWhiteColor;
-    }
-
+    Color backgroundColor = kWhiteColor;
     Color borderColor = isToday ? kBurgundy : kWhiteColor;
-
-    Color textColor = isToday
-        ? kGreyDailyCalendarText
-        : (date.day % 5 == 0 || date.day % 3 == 0 || date.day % 7 == 0)
-            ? kWhiteColor
-            : kGreyDailyCalendarText;
+    Color textColor = kGreyDailyCalendarText;
 
     return [backgroundColor, borderColor, textColor];
   }

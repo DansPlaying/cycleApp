@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "vitaloria" "\0"
+            VALUE "FileDescription", "CycleApp" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "vitaloria" "\0"
+            VALUE "InternalName", "cycleapp" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2025 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "vitaloria.exe" "\0"
-            VALUE "ProductName", "vitaloria" "\0"
+            VALUE "OriginalFilename", "cycleapp.exe" "\0"
+            VALUE "ProductName", "CycleApp" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

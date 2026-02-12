@@ -2,8 +2,8 @@ import 'package:auto_route/annotations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:vitaloria/src/core/screens/calendar/widget/calendar.dart';
-import 'package:vitaloria/src/core/widgets/custom_appbar.dart';
+import 'package:cycleapp/src/core/screens/calendar/widget/calendar.dart';
+import 'package:cycleapp/src/core/widgets/custom_appbar.dart';
 
 @RoutePage()
 class CalendarScreen extends StatelessWidget {

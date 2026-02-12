@@ -1,10 +1,10 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:vitaloria/src/core/theme/light.dart';
-import 'package:vitaloria/src/core/utils/get_current_week.dart';
-import 'package:vitaloria/src/core/utils/show_custom_bottom_sheet.dart';
-import 'package:vitaloria/src/core/widgets/follow_up/follow_up.dart';
+import 'package:cycleapp/src/core/theme/light.dart';
+import 'package:cycleapp/src/core/utils/get_current_week.dart';
+import 'package:cycleapp/src/core/utils/show_custom_bottom_sheet.dart';
+import 'package:cycleapp/src/core/widgets/follow_up/follow_up.dart';
 
 class FollowUpDay extends StatelessWidget {
   const FollowUpDay({super.key, required this.date});

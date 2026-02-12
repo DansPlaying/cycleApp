@@ -61,10 +61,9 @@ final lightTheme = ThemeData(
       // backgroundColor: kWhiteColor,
       elevation: 8,
       centerTitle: true,
-      color: kWhiteColor,
+      backgroundColor: kWhiteColor,
       surfaceTintColor: kWhiteColor,
       shadowColor: const Color.fromARGB(86, 158, 158, 158)),
-  dialogBackgroundColor: kLightPink,
   fontFamily: 'Poppins',
   textTheme: TextTheme(
     titleLarge: TextStyle(
@@ -115,4 +114,5 @@ final lightTheme = ThemeData(
       fontWeight: FontWeight.w500,
     ),
   ),
+  dialogTheme: DialogThemeData(backgroundColor: kLightPink),
 );

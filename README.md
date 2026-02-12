@@ -1,4 +1,4 @@
-# vitaloria
+# CycleApp
 
 A new Flutter project.
 

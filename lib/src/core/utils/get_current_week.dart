@@ -36,7 +36,7 @@ List<String> getCurrentAndNextPeriod() {
   return ['$currentMonth ${now.day}', '$nextMonthName ${now.day}'];
 }
 
-String getDay(date) {
+String getDay(DateTime date) {
   String currentMonth = parsedMonth(date);
 
   return '${date.day} de $currentMonth';
