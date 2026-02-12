@@ -25,6 +25,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   int _cycleLength = 28;
   int _periodLength = 5;
   TrackingGoal _trackingGoal = TrackingGoal.health;
+  bool _isIrregularCycle = false;
   bool _periodReminder = true;
   bool _fertileWindowReminder = true;
 
@@ -35,7 +36,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _nextPage() {
-    if (_currentPage < 5) {
+    if (_currentPage < 6) {
       _pageController.nextPage(
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
@@ -109,7 +110,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 Padding(
                   padding: EdgeInsets.all(20.w),
                   child: Row(
-                    children: List.generate(6, (index) {
+                    children: List.generate(7, (index) {
                       return Expanded(
                         child: Container(
                           margin: EdgeInsets.symmetric(horizontal: 2.w),
@@ -139,6 +140,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       _buildCycleLengthPage(),
                       _buildPeriodLengthPage(),
                       _buildTrackingGoalPage(),
+                      _buildCycleRegularityPage(),
                       _buildNotificationsPage(),
                     ],
                   ),
@@ -171,7 +173,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         child: ElevatedButton(
                           onPressed: isLoading
                               ? null
-                              : _currentPage < 5
+                              : _currentPage < 6
                                   ? _nextPage
                                   : _completeOnboarding,
                           child: isLoading
@@ -184,7 +186,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                   ),
                                 )
                               : Text(
-                                  _currentPage < 5 ? 'Siguiente' : 'Comenzar',
+                                  _currentPage < 6 ? 'Siguiente' : 'Comenzar',
                                 ),
                         ),
                       ),
@@ -503,6 +505,118 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       color: isSelected ? kPink : kCustomBlack,
                     ),
                   ),
+                  Text(
+                    subtitle,
+                    style: theme.textTheme.labelMedium,
+                  ),
+                ],
+              ),
+            ),
+            if (isSelected) const Icon(Icons.check_circle, color: kPink),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCycleRegularityPage() {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 30.w),
+      child: Column(
+        children: [
+          SizedBox(height: 40.h),
+          Text(
+            '¿Cómo es tu ciclo?',
+            style: theme.textTheme.headlineLarge,
+            textAlign: TextAlign.center,
+          ),
+          SizedBox(height: 15.h),
+          Text(
+            'Esto nos ayuda a hacer predicciones más precisas para ti',
+            style: theme.textTheme.labelMedium,
+            textAlign: TextAlign.center,
+          ),
+          SizedBox(height: 40.h),
+          _buildRegularityOption(
+            false,
+            'Regular',
+            'Mi período llega más o menos en la misma fecha cada mes (±3 días)',
+            Icons.check_circle_outline,
+          ),
+          SizedBox(height: 15.h),
+          _buildRegularityOption(
+            true,
+            'Irregular',
+            'Mi período varía bastante de mes a mes (más de 7 días de diferencia)',
+            Icons.shuffle,
+          ),
+          const Spacer(),
+          if (_isIrregularCycle)
+            Container(
+              padding: EdgeInsets.all(15.w),
+              decoration: BoxDecoration(
+                color: kLightPink.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(10.r),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline, color: kPink, size: 24.w),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: Text(
+                      'No te preocupes, la app se adaptará a tu ciclo único. Las predicciones mejorarán con cada período que registres.',
+                      style: theme.textTheme.labelSmall,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRegularityOption(
+    bool isIrregular,
+    String title,
+    String subtitle,
+    IconData icon,
+  ) {
+    final isSelected = _isIrregularCycle == isIrregular;
+    final theme = Theme.of(context);
+
+    return GestureDetector(
+      onTap: () => setState(() => _isIrregularCycle = isIrregular),
+      child: Container(
+        padding: EdgeInsets.all(20.w),
+        decoration: BoxDecoration(
+          color: isSelected ? kLightPink : kWhiteColor,
+          borderRadius: BorderRadius.circular(15.r),
+          border: Border.all(
+            color: isSelected ? kPink : kLightGrey,
+            width: isSelected ? 2 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 32.w,
+              color: isSelected ? kPink : kCustomGrey,
+            ),
+            SizedBox(width: 15.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: isSelected ? kPink : kCustomBlack,
+                    ),
+                  ),
+                  SizedBox(height: 4.h),
                   Text(
                     subtitle,
                     style: theme.textTheme.labelMedium,

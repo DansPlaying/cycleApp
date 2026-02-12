@@ -961,6 +961,779 @@ dependencies:
 
 ---
 
+## Regular and Irregular Cycle Support Implementation
+
+### Problem Statement
+
+The current implementation assumes **regular cycles** with a fixed average length. This approach fails for users with irregular cycles (estimated 14-25% of menstruating individuals), leading to:
+- Inaccurate predictions
+- Frustrating user experience
+- Misleading fertile window calculations
+- False confidence in predictions
+
+### Current Calculation Limitations
+
+```dart
+// Current simple average (cycle_calculator.dart:196-203)
+int calculateAverageCycleLength(List<CycleModel> cycles, {int defaultLength = 28}) {
+  final completedCycles = cycles.where((c) => c.cycleLength != null).toList();
+  if (completedCycles.isEmpty) return defaultLength;
+  final total = completedCycles.fold<int>(0, (sum, c) => sum + c.cycleLength!);
+  return (total / completedCycles.length).round();
+}
+```
+
+**Issues:**
+1. Treats all cycles equally (no recency weighting)
+2. Assumes fixed 14-day luteal phase
+3. No distinction between regular/irregular cycles
+4. Confidence levels are arbitrary (70% - 5% per cycle)
+
+---
+
+### Phase 1: Cycle Regularity Detection
+
+#### 1.1 Statistical Analysis Functions
+
+**File:** `lib/src/core/utils/cycle_statistics.dart` (NEW FILE)
+
+```dart
+import 'dart:math';
+import 'package:cycleapp/src/data/models/cycle_model.dart';
+
+/// Cycle regularity classification
+enum CycleRegularity {
+  regular,          // CV < 10%: Very predictable
+  mildlyIrregular,  // CV 10-20%: Somewhat predictable
+  irregular,        // CV 20-40%: Less predictable
+  veryIrregular,    // CV > 40%: Highly unpredictable
+  insufficient,     // < 3 cycles recorded
+}
+
+/// Calculate standard deviation of cycle lengths
+double calculateCycleStandardDeviation(List<CycleModel> cycles) {
+  if (cycles.length < 2) return 0;
+
+  final lengths = cycles
+      .where((c) => c.cycleLength != null)
+      .map((c) => c.cycleLength!.toDouble())
+      .toList();
+
+  if (lengths.length < 2) return 0;
+
+  final mean = lengths.reduce((a, b) => a + b) / lengths.length;
+  final squaredDiffs = lengths.map((x) => pow(x - mean, 2));
+  final variance = squaredDiffs.reduce((a, b) => a + b) / lengths.length;
+
+  return sqrt(variance);
+}
+
+/// Calculate coefficient of variation (CV) - key metric for regularity
+/// CV = (standard deviation / mean) * 100
+double calculateCycleCV(List<CycleModel> cycles) {
+  if (cycles.isEmpty) return 0;
+
+  final lengths = cycles
+      .where((c) => c.cycleLength != null)
+      .map((c) => c.cycleLength!)
+      .toList();
+
+  if (lengths.isEmpty) return 0;
+
+  final avg = lengths.reduce((a, b) => a + b) / lengths.length;
+  final stdDev = calculateCycleStandardDeviation(cycles);
+
+  if (avg == 0) return 0;
+  return (stdDev / avg) * 100;
+}
+
+/// Determine cycle regularity classification
+CycleRegularity determineCycleRegularity(List<CycleModel> cycles) {
+  final completedCycles = cycles.where((c) => c.cycleLength != null).toList();
+
+  if (completedCycles.length < 3) return CycleRegularity.insufficient;
+
+  final cv = calculateCycleCV(completedCycles);
+
+  if (cv < 10) return CycleRegularity.regular;
+  if (cv < 20) return CycleRegularity.mildlyIrregular;
+  if (cv < 40) return CycleRegularity.irregular;
+  return CycleRegularity.veryIrregular;
+}
+
+/// Get cycle length range (min, max)
+(int, int) getCycleLengthRange(List<CycleModel> cycles) {
+  final lengths = cycles
+      .where((c) => c.cycleLength != null)
+      .map((c) => c.cycleLength!)
+      .toList();
+
+  if (lengths.isEmpty) return (28, 28);
+
+  return (lengths.reduce(min), lengths.reduce(max));
+}
+
+/// Get regularity description in Spanish
+String getRegularityDescription(CycleRegularity regularity) {
+  switch (regularity) {
+    case CycleRegularity.regular:
+      return 'Ciclo regular';
+    case CycleRegularity.mildlyIrregular:
+      return 'Ciclo ligeramente irregular';
+    case CycleRegularity.irregular:
+      return 'Ciclo irregular';
+    case CycleRegularity.veryIrregular:
+      return 'Ciclo muy irregular';
+    case CycleRegularity.insufficient:
+      return 'Datos insuficientes (necesitas 3+ ciclos)';
+  }
+}
+
+/// Get advice based on regularity
+String getRegularityAdvice(CycleRegularity regularity) {
+  switch (regularity) {
+    case CycleRegularity.regular:
+      return 'Tus predicciones son muy confiables.';
+    case CycleRegularity.mildlyIrregular:
+      return 'Tus predicciones son aproximadas. Considera un rango de ±3 días.';
+    case CycleRegularity.irregular:
+      return 'Tu ciclo varía significativamente. Las predicciones muestran un rango amplio.';
+    case CycleRegularity.veryIrregular:
+      return 'Tu ciclo es muy variable. Considera consultar a un profesional de salud si esto te preocupa.';
+    case CycleRegularity.insufficient:
+      return 'Registra más ciclos para mejorar la precisión de las predicciones.';
+  }
+}
+```
+
+#### 1.2 Prediction Range Calculation
+
+```dart
+/// Calculate prediction range based on variability
+(DateTime, DateTime) getPredictedPeriodRange({
+  required DateTime lastPeriodStart,
+  required int averageCycleLength,
+  required double standardDeviation,
+  required CycleRegularity regularity,
+}) {
+  int rangeBuffer;
+
+  switch (regularity) {
+    case CycleRegularity.regular:
+      rangeBuffer = 2; // ±2 days
+      break;
+    case CycleRegularity.mildlyIrregular:
+      rangeBuffer = standardDeviation.round().clamp(2, 5);
+      break;
+    case CycleRegularity.irregular:
+      rangeBuffer = (standardDeviation * 1.5).round().clamp(4, 10);
+      break;
+    case CycleRegularity.veryIrregular:
+      rangeBuffer = (standardDeviation * 2).round().clamp(7, 14);
+      break;
+    case CycleRegularity.insufficient:
+      rangeBuffer = 5;
+      break;
+  }
+
+  final expectedDate = lastPeriodStart.add(Duration(days: averageCycleLength));
+
+  return (
+    expectedDate.subtract(Duration(days: rangeBuffer)),
+    expectedDate.add(Duration(days: rangeBuffer)),
+  );
+}
+```
+
+---
+
+### Phase 2: Weighted Moving Average (WMA)
+
+Recent cycles should have more influence on predictions than older cycles:
+
+```dart
+/// Calculate weighted average cycle length (recent cycles weighted more)
+double calculateWeightedAverageCycleLength(List<CycleModel> cycles) {
+  if (cycles.isEmpty) return 28.0;
+
+  final completedCycles = cycles.where((c) => c.cycleLength != null).toList();
+  if (completedCycles.isEmpty) return 28.0;
+
+  // Sort by date (most recent first)
+  completedCycles.sort((a, b) => b.periodStartDate.compareTo(a.periodStartDate));
+
+  // Take last 6 cycles max for calculation
+  final recentCycles = completedCycles.take(6).toList();
+
+  // Weights: most recent = highest weight
+  // Example for 6 cycles: [1.0, 0.8, 0.6, 0.5, 0.4, 0.3]
+  final weights = <double>[1.0, 0.8, 0.6, 0.5, 0.4, 0.3];
+
+  double weightedSum = 0;
+  double totalWeight = 0;
+
+  for (int i = 0; i < recentCycles.length; i++) {
+    final weight = weights[i];
+    weightedSum += recentCycles[i].cycleLength! * weight;
+    totalWeight += weight;
+  }
+
+  return weightedSum / totalWeight;
+}
+```
+
+---
+
+### Phase 3: Improved Confidence Calculation
+
+```dart
+/// Calculate prediction confidence based on cycle history and regularity
+int calculatePredictionConfidence({
+  required List<CycleModel> cycles,
+  required CycleRegularity regularity,
+  required int cyclesAhead, // How many cycles in the future
+}) {
+  // Base confidence by regularity
+  int baseConfidence;
+  switch (regularity) {
+    case CycleRegularity.regular:
+      baseConfidence = 85;
+      break;
+    case CycleRegularity.mildlyIrregular:
+      baseConfidence = 70;
+      break;
+    case CycleRegularity.irregular:
+      baseConfidence = 50;
+      break;
+    case CycleRegularity.veryIrregular:
+      baseConfidence = 30;
+      break;
+    case CycleRegularity.insufficient:
+      baseConfidence = 40;
+      break;
+  }
+
+  // Bonus for more historical data (up to +10%)
+  final dataBonus = min(cycles.length, 12) * 0.8;
+
+  // Decrease for predictions further in future (-5% per cycle ahead)
+  final futureDecay = cyclesAhead * 5;
+
+  return (baseConfidence + dataBonus - futureDecay).round().clamp(10, 95);
+}
+```
+
+---
+
+### Phase 4: Data Model Updates
+
+#### 4.1 Update CycleSettings in UserModel
+
+**File:** `lib/src/data/models/user_model.dart`
+
+Add new fields:
+
+```dart
+class CycleSettings extends Equatable {
+  final int averageCycleLength;
+  final int averagePeriodLength;
+  final DateTime? lastPeriodStartDate;
+  final TrackingGoal trackingGoal;
+
+  // NEW FIELDS FOR IRREGULAR CYCLE SUPPORT
+  final bool isIrregular;           // User-declared irregular cycles
+  final double cycleStandardDeviation;
+  final int minCycleLength;
+  final int maxCycleLength;
+  final int lutealPhaseLength;      // Customizable (default 14)
+
+  const CycleSettings({
+    this.averageCycleLength = 28,
+    this.averagePeriodLength = 5,
+    this.lastPeriodStartDate,
+    this.trackingGoal = TrackingGoal.health,
+    // New defaults
+    this.isIrregular = false,
+    this.cycleStandardDeviation = 0,
+    this.minCycleLength = 28,
+    this.maxCycleLength = 28,
+    this.lutealPhaseLength = 14,
+  });
+
+  // Update toMap() and fromMap() accordingly
+}
+```
+
+#### 4.2 Update PredictionModel
+
+**File:** `lib/src/data/models/prediction_model.dart`
+
+Add range fields:
+
+```dart
+class PredictionModel {
+  // Existing fields...
+  final DateTime? rangeStart;    // Earliest expected date
+  final DateTime? rangeEnd;      // Latest expected date
+  final String? confidenceNote;  // e.g., "Basado en 6 ciclos regulares"
+
+  /// Check if date falls within prediction range
+  bool isInPredictionRange(DateTime date) {
+    if (rangeStart == null || rangeEnd == null) {
+      return isOnDate(date);
+    }
+    final normalizedDate = DateTime(date.year, date.month, date.day);
+    return !normalizedDate.isBefore(rangeStart!) &&
+           !normalizedDate.isAfter(rangeEnd!);
+  }
+}
+```
+
+---
+
+### Phase 5: Onboarding Updates
+
+#### 5.1 Add Cycle Regularity Question Page
+
+Add between tracking goal and notifications (page 5 becomes page 6):
+
+```dart
+Widget _buildCycleRegularityPage() {
+  return Padding(
+    padding: EdgeInsets.symmetric(horizontal: 30.w),
+    child: Column(
+      children: [
+        SizedBox(height: 40.h),
+        Text(
+          '¿Cómo es tu ciclo?',
+          style: theme.textTheme.headlineLarge,
+          textAlign: TextAlign.center,
+        ),
+        SizedBox(height: 15.h),
+        Text(
+          'Esto nos ayuda a hacer predicciones más precisas',
+          style: theme.textTheme.labelMedium,
+          textAlign: TextAlign.center,
+        ),
+        SizedBox(height: 40.h),
+
+        _buildRegularityOption(
+          false, // isIrregular = false
+          'Regular',
+          'Mi período llega más o menos en la misma fecha cada mes (±3 días)',
+          Icons.check_circle_outline,
+        ),
+        SizedBox(height: 15.h),
+        _buildRegularityOption(
+          true, // isIrregular = true
+          'Irregular',
+          'Mi período varía bastante de mes a mes (más de 7 días de diferencia)',
+          Icons.shuffle,
+        ),
+
+        const Spacer(),
+
+        // Educational note for irregular cycles
+        if (_isIrregular)
+          Container(
+            padding: EdgeInsets.all(15.w),
+            decoration: BoxDecoration(
+              color: kLightPink.withOpacity(0.5),
+              borderRadius: BorderRadius.circular(10.r),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.info_outline, color: kPink),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: Text(
+                    'No te preocupes, la app se adaptará a tu ciclo único. '
+                    'Las predicciones mejorarán con cada período que registres.',
+                    style: theme.textTheme.labelSmall,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+}
+```
+
+---
+
+### Phase 6: Enhanced Prediction Generation
+
+**File:** `lib/src/core/utils/cycle_calculator.dart`
+
+Replace `generatePredictions` with enhanced version:
+
+```dart
+/// Generate predictions with regularity awareness
+List<PredictionModel> generatePredictionsEnhanced({
+  required String userId,
+  required DateTime lastPeriodStart,
+  required List<CycleModel> cycleHistory,
+  required int periodLength,
+  int numberOfCycles = 6,
+}) {
+  final predictions = <PredictionModel>[];
+
+  // Calculate statistics
+  final regularity = determineCycleRegularity(cycleHistory);
+  final stdDev = calculateCycleStandardDeviation(cycleHistory);
+  final weightedAvg = calculateWeightedAverageCycleLength(cycleHistory);
+  final avgCycleLength = weightedAvg.round();
+
+  var currentPeriodStart = lastPeriodStart;
+
+  for (var i = 0; i < numberOfCycles; i++) {
+    final cyclesAhead = i + 1;
+
+    // Calculate expected dates with ranges
+    final (periodRangeStart, periodRangeEnd) = getPredictedPeriodRange(
+      lastPeriodStart: currentPeriodStart,
+      averageCycleLength: avgCycleLength,
+      standardDeviation: stdDev,
+      regularity: regularity,
+    );
+
+    final expectedPeriodStart = currentPeriodStart.add(
+      Duration(days: avgCycleLength),
+    );
+
+    // Calculate confidence
+    final confidence = calculatePredictionConfidence(
+      cycles: cycleHistory,
+      regularity: regularity,
+      cyclesAhead: cyclesAhead,
+    );
+
+    // Period prediction with range
+    predictions.add(PredictionModel(
+      id: '',
+      oderId: userId,
+      type: PredictionType.period,
+      predictedRange: DateRange(
+        start: expectedPeriodStart,
+        end: expectedPeriodStart.add(Duration(days: periodLength - 1)),
+      ),
+      rangeStart: periodRangeStart,
+      rangeEnd: periodRangeEnd.add(Duration(days: periodLength - 1)),
+      calculatedAt: DateTime.now(),
+      confidence: confidence,
+      confidenceNote: _getConfidenceNote(regularity, cycleHistory.length),
+    ));
+
+    // Ovulation prediction (14 days before expected period)
+    final expectedOvulation = expectedPeriodStart.subtract(
+      const Duration(days: 14),
+    );
+
+    // Ovulation range is wider for irregular cycles
+    final ovulationRangeBuffer = regularity == CycleRegularity.regular ? 1 :
+                                  regularity == CycleRegularity.mildlyIrregular ? 2 :
+                                  regularity == CycleRegularity.irregular ? 4 : 6;
+
+    predictions.add(PredictionModel(
+      id: '',
+      oderId: userId,
+      type: PredictionType.ovulation,
+      predictedRange: DateRange(
+        start: expectedOvulation,
+        end: expectedOvulation,
+      ),
+      rangeStart: expectedOvulation.subtract(Duration(days: ovulationRangeBuffer)),
+      rangeEnd: expectedOvulation.add(Duration(days: ovulationRangeBuffer)),
+      calculatedAt: DateTime.now(),
+      confidence: (confidence * 0.85).round(),
+    ));
+
+    // Fertile window (5 days before to 1 day after ovulation)
+    // For irregular cycles, expand this window
+    final fertileStart = expectedOvulation.subtract(
+      Duration(days: 5 + ovulationRangeBuffer),
+    );
+    final fertileEnd = expectedOvulation.add(
+      Duration(days: 1 + ovulationRangeBuffer),
+    );
+
+    predictions.add(PredictionModel(
+      id: '',
+      oderId: userId,
+      type: PredictionType.fertile,
+      predictedRange: DateRange(start: fertileStart, end: fertileEnd),
+      calculatedAt: DateTime.now(),
+      confidence: (confidence * 0.8).round(),
+    ));
+
+    currentPeriodStart = expectedPeriodStart;
+  }
+
+  return predictions;
+}
+
+String _getConfidenceNote(CycleRegularity regularity, int cycleCount) {
+  if (cycleCount < 3) {
+    return 'Registra más ciclos para mejorar la precisión';
+  }
+
+  switch (regularity) {
+    case CycleRegularity.regular:
+      return 'Basado en $cycleCount ciclos regulares';
+    case CycleRegularity.mildlyIrregular:
+      return 'Tu ciclo varía ligeramente (±${cycleCount} ciclos)';
+    case CycleRegularity.irregular:
+      return 'Ciclo irregular - se muestra rango amplio';
+    case CycleRegularity.veryIrregular:
+      return 'Ciclo muy variable - considera síntomas adicionales';
+    default:
+      return 'Continúa registrando para más precisión';
+  }
+}
+```
+
+---
+
+### Phase 7: UI Updates
+
+#### 7.1 Calendar - Show Prediction Ranges
+
+For irregular cycles, show prediction ranges with lighter colors:
+
+```dart
+List<Color> getDayColorsWithRanges({
+  required DateTime date,
+  required List<PredictionModel> predictions,
+  required CycleRegularity regularity,
+}) {
+  for (final prediction in predictions) {
+    // Check if date is the expected date (full color)
+    if (prediction.isOnDate(date)) {
+      return _getMainPredictionColors(prediction.type);
+    }
+
+    // Check if date is in the possible range (lighter color)
+    if (prediction.isInPredictionRange(date) &&
+        !prediction.isOnDate(date)) {
+      return _getRangePredictionColors(prediction.type);
+    }
+  }
+
+  return [kWhiteColor, kWhiteColor, kGreyDailyCalendarText];
+}
+
+List<Color> _getRangePredictionColors(PredictionType type) {
+  switch (type) {
+    case PredictionType.period:
+      // Lighter burgundy for range
+      return [kBurgundy.withOpacity(0.3), kBurgundy, kBurgundy];
+    case PredictionType.fertile:
+    case PredictionType.ovulation:
+      // Lighter blue for range
+      return [kBlue.withOpacity(0.3), kBlue, kBlue];
+  }
+}
+```
+
+#### 7.2 Home Screen - Show Range for Irregular Cycles
+
+```dart
+Widget _buildPredictionDisplay({
+  required CycleRegularity regularity,
+  required DateTime expectedDate,
+  required DateTime? rangeStart,
+  required DateTime? rangeEnd,
+  required int confidence,
+}) {
+  if (regularity == CycleRegularity.regular ||
+      regularity == CycleRegularity.mildlyIrregular) {
+    // Simple display for regular cycles
+    return Column(
+      children: [
+        Text('Tu próximo período'),
+        Text(
+          formatDate(expectedDate),
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+        ),
+        Text('$confidence% de confianza'),
+      ],
+    );
+  } else {
+    // Range display for irregular cycles
+    return Column(
+      children: [
+        Text('Tu próximo período'),
+        Text(
+          '${formatDate(rangeStart!)} - ${formatDate(rangeEnd!)}',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        ),
+        Text(
+          'Fecha más probable: ${formatDate(expectedDate)}',
+          style: TextStyle(fontSize: 14, color: Colors.grey),
+        ),
+        Text('$confidence% de confianza'),
+      ],
+    );
+  }
+}
+```
+
+#### 7.3 Profile - Cycle Statistics Section
+
+```dart
+Widget _buildCycleStatistics({
+  required List<CycleModel> cycles,
+  required CycleRegularity regularity,
+  required int avgCycleLength,
+  required double stdDev,
+}) {
+  final (minLength, maxLength) = getCycleLengthRange(cycles);
+
+  return Card(
+    child: Padding(
+      padding: EdgeInsets.all(16.w),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Estadísticas de tu ciclo',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          SizedBox(height: 16.h),
+
+          _buildStatRow('Regularidad', getRegularityDescription(regularity)),
+          _buildStatRow('Duración promedio', '$avgCycleLength días'),
+          _buildStatRow('Rango', '$minLength - $maxLength días'),
+          _buildStatRow('Variación', '±${stdDev.toStringAsFixed(1)} días'),
+          _buildStatRow('Ciclos registrados', '${cycles.length}'),
+
+          SizedBox(height: 12.h),
+
+          // Advice based on regularity
+          Container(
+            padding: EdgeInsets.all(12.w),
+            decoration: BoxDecoration(
+              color: kLightPink,
+              borderRadius: BorderRadius.circular(8.r),
+            ),
+            child: Text(
+              getRegularityAdvice(regularity),
+              style: TextStyle(fontSize: 13),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+Widget _buildStatRow(String label, String value) {
+  return Padding(
+    padding: EdgeInsets.symmetric(vertical: 4.h),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: TextStyle(color: Colors.grey[600])),
+        Text(value, style: TextStyle(fontWeight: FontWeight.w500)),
+      ],
+    ),
+  );
+}
+```
+
+---
+
+### Implementation Priority
+
+| Phase | Priority | Effort | Impact | Dependencies |
+|-------|----------|--------|--------|--------------|
+| Phase 1: Regularity Detection | HIGH | 4h | High | None |
+| Phase 2: Weighted Average | HIGH | 2h | Medium | Phase 1 |
+| Phase 3: Confidence Calc | HIGH | 2h | Medium | Phase 1 |
+| Phase 4: Data Models | HIGH | 3h | Medium | None |
+| Phase 5: Onboarding | MEDIUM | 4h | High | Phase 4 |
+| Phase 6: Enhanced Predictions | HIGH | 6h | High | Phases 1-4 |
+| Phase 7: UI Updates | MEDIUM | 8h | High | Phases 1-6 |
+
+**Total Estimated Effort:** ~29 hours
+
+---
+
+### Testing Strategy for Irregular Cycles
+
+#### Unit Tests
+
+```dart
+void main() {
+  group('CycleStatistics', () {
+    test('should classify regular cycles (CV < 10%)', () {
+      final cycles = [
+        _createCycle(28), _createCycle(27), _createCycle(29),
+        _createCycle(28), _createCycle(28),
+      ];
+      expect(determineCycleRegularity(cycles), CycleRegularity.regular);
+    });
+
+    test('should classify irregular cycles (CV 20-40%)', () {
+      final cycles = [
+        _createCycle(24), _createCycle(35), _createCycle(28),
+        _createCycle(30), _createCycle(22),
+      ];
+      expect(determineCycleRegularity(cycles), CycleRegularity.irregular);
+    });
+
+    test('should require minimum 3 cycles', () {
+      final cycles = [_createCycle(28), _createCycle(30)];
+      expect(determineCycleRegularity(cycles), CycleRegularity.insufficient);
+    });
+
+    test('weighted average should favor recent cycles', () {
+      // Old cycles: 28 days, Recent cycles: 32 days
+      // Weighted average should be closer to 32
+      final cycles = [
+        _createCycle(32, daysAgo: 0),
+        _createCycle(32, daysAgo: 32),
+        _createCycle(28, daysAgo: 64),
+        _createCycle(28, daysAgo: 92),
+      ];
+      final weighted = calculateWeightedAverageCycleLength(cycles);
+      expect(weighted, greaterThan(29)); // Closer to 32 than simple avg of 30
+    });
+  });
+}
+```
+
+#### Integration Tests
+
+- Test prediction generation with various cycle histories
+- Verify UI displays ranges correctly for irregular cycles
+- Test onboarding flow with irregular selection
+
+---
+
+### Medical Disclaimer
+
+Add to app (settings/about screen):
+
+```
+AVISO IMPORTANTE
+
+Esta aplicación es únicamente para fines de seguimiento personal
+y NO debe utilizarse como método anticonceptivo ni para diagnóstico médico.
+
+Los ciclos irregulares pueden indicar condiciones de salud que
+requieren atención médica. Si experimentas:
+- Ciclos menores a 21 días o mayores a 45 días
+- Ausencia de período por más de 3 meses
+- Sangrado muy abundante o dolor severo
+
+Por favor consulta a un profesional de salud.
+```
+
+---
+
 **End of Implementation Plan**
 
 This plan is a living document. Update as the project evolves.

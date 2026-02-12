@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:cycleapp/src/core/blocs/cycle_cubit/cycle_cubit.dart';
 import 'package:cycleapp/src/core/depedency_injection/dependency_injection.dart';
 import 'package:cycleapp/src/core/router/router.gr.dart';
 import 'package:cycleapp/src/core/screens/profile/components/custom_inputs.dart';
@@ -10,6 +11,7 @@ import 'package:cycleapp/src/core/screens/profile/components/custom_row_text.dar
 import 'package:cycleapp/src/core/screens/profile/components/footer_page.dart';
 import 'package:cycleapp/src/core/screens/profile/components/profile_img.dart';
 import 'package:cycleapp/src/core/theme/light.dart';
+import 'package:cycleapp/src/core/utils/cycle_statistics.dart';
 import 'package:cycleapp/src/core/widgets/custom_appbar.dart';
 import 'package:cycleapp/src/data/repositories/user_repository.dart';
 import 'package:cycleapp/src/features/auth/presentation/cubit/auth_cubit.dart';
@@ -169,6 +171,150 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.dispose();
   }
 
+  Widget _buildCycleStatisticsSection() {
+    return BlocBuilder<CycleCubit, CycleState>(
+      builder: (context, cycleState) {
+        if (cycleState is! CycleLoaded) {
+          return const SizedBox.shrink();
+        }
+
+        return Padding(
+          padding: EdgeInsets.symmetric(horizontal: 25.w),
+          child: Container(
+            padding: EdgeInsets.all(20.w),
+            decoration: BoxDecoration(
+              color: kWhiteColor,
+              borderRadius: BorderRadius.circular(15.r),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.insights, color: kPink, size: 24.w),
+                    SizedBox(width: 10.w),
+                    Text(
+                      'Estadísticas de tu ciclo',
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.bold,
+                        color: kCustomBlack,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 16.h),
+                _buildStatRow(
+                  'Regularidad',
+                  getRegularityDescription(cycleState.cycleRegularity),
+                  _getRegularityColor(cycleState.cycleRegularity),
+                ),
+                _buildStatRow(
+                  'Duración promedio',
+                  '${cycleState.averageCycleLength} días',
+                  null,
+                ),
+                if (cycleState.cycles.length >= 2)
+                  _buildStatRow(
+                    'Rango',
+                    '${cycleState.minCycleLength} - ${cycleState.maxCycleLength} días',
+                    null,
+                  ),
+                if (cycleState.cycleStandardDeviation > 0)
+                  _buildStatRow(
+                    'Variación',
+                    '±${cycleState.cycleStandardDeviation.toStringAsFixed(1)} días',
+                    null,
+                  ),
+                _buildStatRow(
+                  'Ciclos registrados',
+                  '${cycleState.cycles.length}',
+                  null,
+                ),
+                SizedBox(height: 12.h),
+                Container(
+                  padding: EdgeInsets.all(12.w),
+                  decoration: BoxDecoration(
+                    color: kLightPink.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.lightbulb_outline,
+                        color: kPink,
+                        size: 18.w,
+                      ),
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: Text(
+                          getRegularityAdvice(cycleState.cycleRegularity),
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            color: kCustomBlack,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildStatRow(String label, String value, Color? valueColor) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 6.h),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 14.sp,
+              color: kCustomGrey,
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w600,
+              color: valueColor ?? kCustomBlack,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Color _getRegularityColor(CycleRegularity regularity) {
+    switch (regularity) {
+      case CycleRegularity.regular:
+        return Colors.green;
+      case CycleRegularity.mildlyIrregular:
+        return Colors.orange;
+      case CycleRegularity.irregular:
+        return Colors.deepOrange;
+      case CycleRegularity.veryIrregular:
+        return Colors.red;
+      case CycleRegularity.insufficient:
+        return kCustomGrey;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<AuthCubit, AuthState>(
@@ -265,6 +411,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ],
                         ),
                       ),
+                      // Cycle Statistics Section
+                      _buildCycleStatisticsSection(),
+                      SizedBox(height: 20.h),
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: 80.w),
                         child: Column(

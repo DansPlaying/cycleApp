@@ -180,15 +180,11 @@ class AuthCubit extends Cubit<AuthState> {
     emit(const AuthLoading(message: 'Guardando configuración...'));
 
     try {
-      print('DEBUG: Starting onboarding completion for user ${user.uid}');
-
       // Ensure user document exists first
       var userData = await _userRepository.getUser(user.uid);
-      print('DEBUG: Got user data: ${userData != null}');
 
       if (userData == null) {
         // Create user document if it doesn't exist
-        print('DEBUG: Creating new user document');
         final newUser = UserModel.fromFirebaseUser(
           uid: user.uid,
           email: user.email,
@@ -196,7 +192,6 @@ class AuthCubit extends Cubit<AuthState> {
           photoUrl: user.photoURL,
         );
         await _userRepository.createUser(newUser);
-        print('DEBUG: User document created');
       }
 
       final cycleSettings = CycleSettings(
@@ -206,45 +201,34 @@ class AuthCubit extends Cubit<AuthState> {
         trackingGoal: trackingGoal,
       );
 
-      print('DEBUG: Updating cycle settings');
       await _userRepository.updateCycleSettings(user.uid, cycleSettings)
-          .timeout(const Duration(seconds: 10), onTimeout: () {
-        throw Exception('Timeout al guardar configuración. Verifica las reglas de Firestore.');
+          .timeout(const Duration(seconds: 15), onTimeout: () {
+        throw Exception('Tiempo de espera agotado. Verifica tu conexión.');
       });
-      print('DEBUG: Cycle settings updated');
 
       if (notificationPreferences != null) {
-        print('DEBUG: Updating notification preferences');
         await _userRepository.updateNotificationPreferences(
           user.uid,
           notificationPreferences,
-        ).timeout(const Duration(seconds: 10), onTimeout: () {
-          throw Exception('Timeout al guardar preferencias.');
+        ).timeout(const Duration(seconds: 15), onTimeout: () {
+          throw Exception('Tiempo de espera agotado.');
         });
-        print('DEBUG: Notification preferences updated');
       }
 
-      print('DEBUG: Completing onboarding');
       await _userRepository.completeOnboarding(user.uid)
-          .timeout(const Duration(seconds: 10), onTimeout: () {
-        throw Exception('Timeout al completar onboarding.');
+          .timeout(const Duration(seconds: 15), onTimeout: () {
+        throw Exception('Tiempo de espera agotado.');
       });
-      print('DEBUG: Onboarding marked complete');
 
       // Get updated user data
-      print('DEBUG: Fetching updated user data');
       userData = await _userRepository.getUser(user.uid);
-      print('DEBUG: Got updated user data: ${userData?.onboardingCompleted}');
 
       emit(AuthAuthenticated(
         user: user,
         userData: userData,
         requiresOnboarding: false,
       ));
-      print('DEBUG: Emitted AuthAuthenticated with requiresOnboarding: false');
-    } catch (e, stackTrace) {
-      print('DEBUG: Error in completeOnboarding: $e');
-      print('DEBUG: Stack trace: $stackTrace');
+    } catch (e) {
       emit(AuthError('Error al guardar: ${e.toString()}'));
     }
   }

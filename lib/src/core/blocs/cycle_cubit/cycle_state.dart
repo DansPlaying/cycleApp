@@ -29,6 +29,11 @@ class CycleLoaded extends CycleState {
   final CyclePhase currentPhase;
   final int? currentCycleDay;
   final int daysUntilNextPeriod;
+  // New fields for irregular cycle support
+  final CycleRegularity cycleRegularity;
+  final double cycleStandardDeviation;
+  final int minCycleLength;
+  final int maxCycleLength;
 
   const CycleLoaded({
     this.currentCycle,
@@ -41,6 +46,10 @@ class CycleLoaded extends CycleState {
     this.currentPhase = CyclePhase.unknown,
     this.currentCycleDay,
     this.daysUntilNextPeriod = -1,
+    this.cycleRegularity = CycleRegularity.insufficient,
+    this.cycleStandardDeviation = 0,
+    this.minCycleLength = 28,
+    this.maxCycleLength = 28,
   });
 
   CycleLoaded copyWith({
@@ -54,6 +63,10 @@ class CycleLoaded extends CycleState {
     CyclePhase? currentPhase,
     int? currentCycleDay,
     int? daysUntilNextPeriod,
+    CycleRegularity? cycleRegularity,
+    double? cycleStandardDeviation,
+    int? minCycleLength,
+    int? maxCycleLength,
   }) {
     return CycleLoaded(
       currentCycle: currentCycle ?? this.currentCycle,
@@ -66,6 +79,10 @@ class CycleLoaded extends CycleState {
       currentPhase: currentPhase ?? this.currentPhase,
       currentCycleDay: currentCycleDay ?? this.currentCycleDay,
       daysUntilNextPeriod: daysUntilNextPeriod ?? this.daysUntilNextPeriod,
+      cycleRegularity: cycleRegularity ?? this.cycleRegularity,
+      cycleStandardDeviation: cycleStandardDeviation ?? this.cycleStandardDeviation,
+      minCycleLength: minCycleLength ?? this.minCycleLength,
+      maxCycleLength: maxCycleLength ?? this.maxCycleLength,
     );
   }
 
@@ -81,6 +98,10 @@ class CycleLoaded extends CycleState {
         currentPhase,
         currentCycleDay,
         daysUntilNextPeriod,
+        cycleRegularity,
+        cycleStandardDeviation,
+        minCycleLength,
+        maxCycleLength,
       ];
 }
 

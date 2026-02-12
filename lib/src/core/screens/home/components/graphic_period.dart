@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:cycleapp/src/core/blocs/cycle_cubit/cycle_cubit.dart';
 import 'package:cycleapp/src/core/theme/light.dart';
 import 'package:cycleapp/src/core/utils/cycle_calculator.dart';
+import 'package:cycleapp/src/core/utils/cycle_statistics.dart';
 import 'package:cycleapp/src/core/utils/get_current_week.dart';
 
 class GraphicPeriod extends StatelessWidget {
@@ -61,7 +62,16 @@ class GraphicPeriod extends StatelessWidget {
             if (state.daysUntilNextPeriod == 1) {
               nextPeriodText = 'Próximo período: mañana';
             } else {
-              nextPeriodText = 'Próximo período:\nen ${state.daysUntilNextPeriod} días';
+              // For irregular cycles, show a range
+              if (state.cycleRegularity == CycleRegularity.irregular ||
+                  state.cycleRegularity == CycleRegularity.veryIrregular) {
+                final buffer = getOvulationRangeBuffer(state.cycleRegularity);
+                final minDays = (state.daysUntilNextPeriod - buffer).clamp(1, 99);
+                final maxDays = state.daysUntilNextPeriod + buffer;
+                nextPeriodText = 'Próximo período:\nen $minDays-$maxDays días';
+              } else {
+                nextPeriodText = 'Próximo período:\nen ${state.daysUntilNextPeriod} días';
+              }
             }
           } else if (state.daysUntilNextPeriod == 0) {
             nextPeriodText = 'Tu período podría comenzar hoy';

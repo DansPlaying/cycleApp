@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cycleapp/src/core/theme/light.dart';
+import 'package:cycleapp/src/core/utils/cycle_statistics.dart';
 import 'package:cycleapp/src/data/models/cycle_model.dart';
 import 'package:cycleapp/src/data/models/prediction_model.dart';
 
@@ -268,7 +269,7 @@ bool isDateInPeriod({
   return cycleDay <= periodLength;
 }
 
-/// Generate predictions for future cycles
+/// Generate predictions for future cycles (legacy - uses fixed values)
 List<PredictionModel> generatePredictions({
   required String userId,
   required DateTime lastPeriodStart,
@@ -276,37 +277,94 @@ List<PredictionModel> generatePredictions({
   required int periodLength,
   int numberOfCycles = 6,
 }) {
+  // Use enhanced version with empty cycle history for backwards compatibility
+  return generatePredictionsEnhanced(
+    userId: userId,
+    lastPeriodStart: lastPeriodStart,
+    cycleHistory: [],
+    periodLength: periodLength,
+    averageCycleLength: cycleLength,
+    numberOfCycles: numberOfCycles,
+  );
+}
+
+/// Generate predictions with regularity awareness and ranges
+List<PredictionModel> generatePredictionsEnhanced({
+  required String userId,
+  required DateTime lastPeriodStart,
+  required List<CycleModel> cycleHistory,
+  required int periodLength,
+  int? averageCycleLength,
+  int numberOfCycles = 6,
+}) {
   final predictions = <PredictionModel>[];
+
+  // Calculate statistics from history
+  final regularity = determineCycleRegularity(cycleHistory);
+
+  // Use weighted average if we have history, otherwise use provided average
+  final int avgCycleLength;
+  if (cycleHistory.isNotEmpty && cycleHistory.any((c) => c.cycleLength != null)) {
+    avgCycleLength = calculateWeightedAverageCycleLength(cycleHistory).round();
+  } else {
+    avgCycleLength = averageCycleLength ?? 28;
+  }
+
   var currentPeriodStart = lastPeriodStart;
 
   for (var i = 0; i < numberOfCycles; i++) {
-    // Calculate next period start
-    final nextPeriodStart = currentPeriodStart.add(Duration(days: cycleLength));
+    final cyclesAhead = i + 1;
+
+    // Calculate expected period start
+    final expectedPeriodStart = currentPeriodStart.add(
+      Duration(days: avgCycleLength),
+    );
+
+    // Calculate confidence
+    final confidence = calculatePredictionConfidence(
+      cycles: cycleHistory,
+      regularity: regularity,
+      cyclesAhead: cyclesAhead,
+    );
 
     // Period prediction
     predictions.add(PredictionModel.periodPrediction(
       oderId: userId,
-      startDate: nextPeriodStart,
+      startDate: expectedPeriodStart,
       periodLength: periodLength,
-      confidence: 70 - (i * 5), // Confidence decreases further out
+      confidence: confidence,
     ));
 
-    // Ovulation prediction
-    final ovulationDate = nextPeriodStart.subtract(const Duration(days: 14));
+    // Ovulation prediction (14 days before expected period)
+    final expectedOvulation = expectedPeriodStart.subtract(
+      const Duration(days: 14),
+    );
+
     predictions.add(PredictionModel.ovulationPrediction(
       oderId: userId,
-      ovulationDate: ovulationDate,
-      confidence: 60 - (i * 5),
+      ovulationDate: expectedOvulation,
+      confidence: (confidence * 0.85).round(),
     ));
 
-    // Fertile window prediction
-    predictions.add(PredictionModel.fertilePrediction(
+    // Fertile window - expand based on regularity
+    final ovulationBuffer = getOvulationRangeBuffer(regularity);
+    final fertileStart = expectedOvulation.subtract(
+      Duration(days: 5 + ovulationBuffer),
+    );
+    final fertileEnd = expectedOvulation.add(
+      Duration(days: 1 + ovulationBuffer),
+    );
+
+    predictions.add(PredictionModel(
+      id: '',
       oderId: userId,
-      ovulationDate: ovulationDate,
-      confidence: 60 - (i * 5),
+      type: PredictionType.fertile,
+      predictedRange: DateRange(start: fertileStart, end: fertileEnd),
+      calculatedAt: DateTime.now(),
+      confidence: (confidence * 0.8).round(),
     ));
 
-    currentPeriodStart = nextPeriodStart;
+    currentPeriodStart = expectedPeriodStart;
   }
 
   return predictions;

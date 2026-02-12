@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:cycleapp/src/core/utils/cycle_calculator.dart';
+import 'package:cycleapp/src/core/utils/cycle_statistics.dart';
+
+export 'package:cycleapp/src/core/utils/cycle_statistics.dart' show CycleRegularity;
 import 'package:cycleapp/src/data/models/cycle_model.dart';
 import 'package:cycleapp/src/data/models/daily_log_model.dart';
 import 'package:cycleapp/src/data/models/prediction_model.dart';
@@ -50,13 +53,18 @@ class CycleCubit extends Cubit<CycleState> {
       final cycles = await _cycleRepository.getCycles(userId);
       final predictions = await _predictionRepository.getFuturePredictions(userId);
 
-      // Calculate averages from history or use user settings
+      // Calculate statistics from history or use user settings
       final avgCycleLength = cycles.isNotEmpty
           ? calculateAverageCycleLength(cycles)
           : user.cycleSettings.averageCycleLength;
       final avgPeriodLength = cycles.isNotEmpty
           ? calculateAveragePeriodLength(cycles)
           : user.cycleSettings.averagePeriodLength;
+
+      // Calculate regularity statistics
+      final cycleRegularity = determineCycleRegularity(cycles);
+      final cycleStdDev = calculateCycleStandardDeviation(cycles);
+      final (minLength, maxLength) = getCycleLengthRange(cycles);
 
       // Determine last period start
       DateTime? lastPeriodStart;
@@ -100,6 +108,10 @@ class CycleCubit extends Cubit<CycleState> {
         currentPhase: currentPhase,
         currentCycleDay: currentCycleDay,
         daysUntilNextPeriod: daysUntilNextPeriod,
+        cycleRegularity: cycleRegularity,
+        cycleStandardDeviation: cycleStdDev,
+        minCycleLength: minLength,
+        maxCycleLength: maxLength,
       ));
 
       // Subscribe to real-time updates
@@ -120,6 +132,11 @@ class CycleCubit extends Cubit<CycleState> {
         final avgPeriodLength = cycles.isNotEmpty
             ? calculateAveragePeriodLength(cycles)
             : currentState.averagePeriodLength;
+
+        // Calculate regularity statistics
+        final cycleRegularity = determineCycleRegularity(cycles);
+        final cycleStdDev = calculateCycleStandardDeviation(cycles);
+        final (minLength, maxLength) = getCycleLengthRange(cycles);
 
         DateTime? lastPeriodStart;
         CycleModel? currentCycle;
@@ -158,6 +175,10 @@ class CycleCubit extends Cubit<CycleState> {
           currentPhase: currentPhase,
           currentCycleDay: currentCycleDay,
           daysUntilNextPeriod: daysUntilNextPeriod,
+          cycleRegularity: cycleRegularity,
+          cycleStandardDeviation: cycleStdDev,
+          minCycleLength: minLength,
+          maxCycleLength: maxLength,
         ));
       }
     });
@@ -208,12 +229,13 @@ class CycleCubit extends Cubit<CycleState> {
       // Clear existing future predictions
       await _predictionRepository.clearFuturePredictions(_currentUserId!);
 
-      // Generate new predictions
-      final predictions = generatePredictions(
+      // Generate new predictions with enhanced algorithm
+      final predictions = generatePredictionsEnhanced(
         userId: _currentUserId!,
         lastPeriodStart: currentState.lastPeriodStart!,
-        cycleLength: currentState.averageCycleLength,
+        cycleHistory: currentState.cycles,
         periodLength: currentState.averagePeriodLength,
+        averageCycleLength: currentState.averageCycleLength,
       );
 
       await _predictionRepository.savePredictions(predictions);
